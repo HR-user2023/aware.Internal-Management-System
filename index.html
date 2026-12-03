@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>員工申請系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f5f5;--card:#fff;--ink:#0b0b10;--mute:#5f5f63;--line:#e5e5e5;--field:#d6d6d6;--dark:#3d3d40;--dark2:#2b2b2e;--soft:#efefef;--r:#c4322b;--rb:#fdecea;--a:#9a6200;--ab:#fff4dd;--b:#2457c5;--bb:#e8efff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--dark);color:#fff;padding:clamp(24px,4vw,40px) max(5vw,16px) clamp(64px,8vw,88px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.1;font-weight:700}
+header p{margin:8px 0 0;opacity:.9}
+.out{background:rgba(255,255,255,.16);color:#fff;border:0;flex:none}
+.tabs{display:flex;gap:6px;margin-top:18px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:99px;padding:0 16px;font-size:15px}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--dark2)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat{background:rgba(255,255,255,.12);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:clamp(18px,3vw,26px);font-weight:600;white-space:nowrap}
+.stat span{font-size:13px;opacity:.9}
+main{max-width:1240px;margin:-64px auto 0;padding:0 max(5vw,14px) 48px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+main.wide{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.22),0 0 0 1px var(--line);padding:20px}
+h2{margin:0 0 12px;font-size:20px}
+.fl{display:flex;flex-direction:column;gap:5px;margin-top:12px}
+label,.lb{font-size:14px;font-weight:500}
+small{color:var(--mute);font-weight:400}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--field);border-radius:9px;padding:10px 12px;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px solid rgba(61,61,64,.35);outline-offset:1px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.g2>.full{grid-column:1/-1}
+.amt{display:flex;align-items:baseline;gap:8px;border-bottom:2px dashed var(--field);padding-bottom:6px}
+.amt span{font-size:18px;color:var(--mute)}
+.amt input{border:0;background:transparent;font:600 34px/1.1 "Space Grotesk",sans-serif;padding:4px 0;min-height:50px}
+.sec{font-size:15px;font-weight:700;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--field);border-radius:9px;padding:0 12px;cursor:pointer;margin-top:12px;font-size:15px}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--dark)}
+.lens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lens button{min-height:44px;font-size:16px}
+.lens button[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.lines{margin-top:12px}
+.lh{display:flex;justify-content:space-between;font-size:14px;font-weight:500;padding-bottom:6px}
+.ln{border-top:1px solid var(--line);padding:10px 0}
+.lrow{display:flex;align-items:center;gap:8px}
+.lrow select{flex:1}
+.lrow .pr{width:96px;text-align:right;font-weight:600;white-space:nowrap}
+.lrow input.pr{font-weight:400}
+.x{width:36px;min-height:36px;padding:0;border:0;background:none;color:var(--r);font-size:22px}
+.add{width:100%;border:1.5px dashed var(--dark);color:var(--dark2);background:#fff;margin-top:6px}
+.bl{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.qty{display:flex;align-items:center;border:1px solid var(--field);border-radius:9px;min-height:44px}
+.qty button{width:44px;min-height:42px;border:0;background:none;font-size:20px;padding:0}
+.qty input{border:0;text-align:center;font-weight:600;min-height:42px;padding:0}
+.calc{margin-top:14px;background:var(--soft);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.calc b{font-size:26px;white-space:nowrap}
+.calc small{display:block}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.flow{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:10px 6px;margin-top:14px}
+.flow div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.flow i{font-style:normal;width:24px;height:24px;border-radius:99px;background:var(--dark);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.flow b{font-size:13px}.flow span{font-size:12px;color:var(--mute)}
+.drop{border:1.5px dashed var(--field);border-radius:10px;padding:12px;text-align:center;color:var(--mute);font-size:14px;cursor:pointer}
+.drop.has{border-color:var(--dark);color:var(--dark2);background:var(--soft)}
+.drop input{display:none}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:9px;border:1px solid var(--field);background:#fff;color:var(--ink);padding:0 14px;cursor:pointer}
+button.pri{background:var(--dark);border-color:var(--dark);color:#fff;width:100%;margin-top:16px;font-size:17px;min-height:48px}
+button:disabled{opacity:.55;cursor:wait}
+.msg{font-size:14px;margin-top:10px;min-height:1.4em}
+.msg.err{color:var(--r)}.msg.ok{color:var(--dark2);font-weight:600}
+.login{max-width:420px;margin:-64px auto 48px;padding:0 14px}
+.chips,.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.chips button{min-height:36px;font-size:14px;font-weight:500;border-radius:99px}
+.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--dark)}
+.tools select{flex:0 1 170px}.tools input{flex:1 1 180px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-bottom:14px}
+.sum table{width:100%;border-collapse:collapse;font-size:14px}
+.sum caption{text-align:left;font-weight:600;padding-bottom:6px}
+.sum td{padding:6px 4px;border-top:1px solid var(--line)}
+.sum td:last-child{text-align:right;white-space:nowrap}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item h3{margin:0;font-size:16px;font-weight:600}
+.meta{color:var(--mute);font-size:13px}
+.big{text-align:right;font-size:19px;font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap;background:var(--soft);color:var(--dark2)}
+.t-待審核,.t-待送審,.t-待核准{background:var(--ab);color:var(--a)}.t-已退回{background:var(--rb);color:var(--r)}.t-已放行,.t-已撥款,.t-已完成{background:var(--bb);color:var(--b)}
+.desc{grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
+.note{grid-column:1/-1;font-size:14px;background:var(--soft);padding:6px 10px;border-radius:8px}
+.note.bad{background:var(--rb);color:var(--r)}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.acts input{flex:1 1 160px;min-height:40px;font-size:15px}
+.acts button{min-height:40px;font-size:14px}
+.ok{background:var(--dark)!important;border-color:var(--dark)!important;color:#fff!important}
+.no{color:var(--r)}.done{color:var(--b)}
+a{color:var(--dark2)}
+.empty{padding:36px 10px;text-align:center;color:var(--mute)}
+[hidden]{display:none!important}
+@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stats .stat:last-child{grid-column:1/-1}.g2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div><h1>員工申請系統</h1><p id="hello">請款、借資、模特、員購、請假，都在這裡線上申請。</p></div>
+      <button class="out" id="logout" hidden>登出</button>
+    </div>
+    <div class="tabs" id="tabs" hidden></div>
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><b class="num" id="s1">—</b><span>審核中</span></div>
+      <div class="stat"><b class="num" id="s2">—</b><span>已核准</span></div>
+      <div class="stat"><b class="num" id="s3">—</b><span id="s3l">完成</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="login" id="loginBox">
+  <form class="card" id="loginForm">
+    <h2>登入</h2>
+    <div class="fl"><label for="lname">你的名字</label><input id="lname" maxlength="30" autocomplete="name" placeholder="例如：王小明"></div>
+    <div class="fl"><label for="lpw">公司密碼</label><input id="lpw" type="password" autocomplete="current-password"></div>
+    <button class="pri" type="submit">進入</button>
+    <div class="hint">夥伴、直屬主管、店長用不同密碼登入，系統會自動顯示對應的畫面。</div>
+    <div class="msg" id="lmsg"></div>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <form class="card" id="form" novalidate>
+    <h2 id="formTitle">新增申請</h2>
+    <div class="g2" id="fields"></div>
+    <div id="extra"></div>
+    <div id="fileBox"><div class="fl"><span class="lb" id="fileL">附件</span>
+      <label class="drop" id="drop"><input id="file" type="file" accept="image/*,application/pdf"><span id="fileTxt">點這裡選擇檔案</span></label></div></div>
+    <div class="flow" id="flow"></div>
+    <button class="pri" id="submit" type="submit">送出申請</button>
+    <div class="msg" id="msg" role="status"></div>
+  </form>
+
+  <section class="card">
+    <h2 id="listTitle">我的申請</h2>
+    <div class="tools" id="mgrTools" hidden>
+      <select id="month" aria-label="選擇月份"></select>
+      <input id="q" type="search" placeholder="搜尋姓名或內容">
+      <button type="button" id="copy">複製成表格</button>
+      <button type="button" id="reload">重新整理</button>
+    </div>
+    <div class="sum" id="sum"></div>
+    <div class="chips" id="chips"></div>
+    <div class="msg err" id="lerr"></div>
+    <div id="list"><div class="empty">載入中…</div></div>
+  </section>
+</main>
+
+<datalist id="banks"><option>004 臺灣銀行</option><option>005 土地銀行</option><option>006 合作金庫</option><option>007 第一銀行</option><option>008 華南銀行</option><option>009 彰化銀行</option><option>012 台北富邦</option><option>013 國泰世華</option><option>017 兆豐銀行</option><option>700 中華郵政</option><option>803 聯邦銀行</option><option>805 遠東銀行</option><option>806 元大銀行</option><option>807 永豐銀行</option><option>808 玉山銀行</option><option>812 台新銀行</option><option>822 中國信託</option><option>824 連線銀行</option><option>826 樂天銀行</option></datalist>
+<datalist id="purposeList"><option>作品集</option><option>練習</option><option>比賽</option><option>教育訓練</option><option>IG 拍攝</option></datalist>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'NT$ '+Math.round(Number(n)||0).toLocaleString('zh-TW');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let S={},tab='claim',rows=[],filter='全部',file=null,confirmDel=null,len='',mlines=[],blines=[];
+try{S=JSON.parse(localStorage.getItem('appSession2')||'{}');tab=localStorage.getItem('appTab2')||'claim'}catch(_){}
+const C=()=>S.cfg||{prices:{},ratio:.1,vendors:[],sizes:[]};
+
+/* ===== 表單設定（欄位代號要和 Code.gs 一致）===== */
+const FORMS={
+  claim:{name:'請款',start:'待審核',done:'已放行',file:'收據照片',unit:'money',
+    flow:[['送審','夥伴'],['審核','店長'],['放行匯款','店長']],
+    fields:[{k:'amount',l:'金額',t:'money'},{k:'date',l:'消費日期',t:'date',def:today},
+      {k:'cat',l:'類別',t:'select',o:['交通','餐費','美髮耗材','工具設備','教育課程','文具用品','郵寄快遞','其他']},
+      {k:'desc',l:'用途說明',t:'area',ph:'例如：拜訪廠商的高鐵來回票'},
+      {t:'sec',l:'匯款帳戶'},
+      {k:'bank',l:'銀行',t:'text',list:'banks',ph:'輸入代碼或名稱'},{k:'accName',l:'戶名',t:'text'},
+      {k:'accNo',l:'帳號',t:'text',full:1,num:1},{k:'_remember',l:'記住我的帳戶，下次自動帶入',t:'check',local:1,def:()=>true}],
+    title:c=>c.cat,meta:c=>c.date,detail:c=>c.desc,mgrDetail:c=>'匯款：'+c.bank+' · '+c.accName+' · '+c.accNo},
+  advance:{name:'借資',start:'待審核',done:'已撥款',unit:'money',note:'預支金額會直接從薪資扣除',
+    flow:[['送審','夥伴'],['審核','店長'],['撥款','店長'],['薪資扣回','會計']],
+    fields:[{k:'amount',l:'預支金額',t:'money'},{k:'needDate',l:'需要日期',t:'date',def:today,full:1},{k:'desc',l:'原因',t:'area',opt:1}],
+    title:()=>'預支薪資',meta:c=>'需要 '+c.needDate,detail:c=>c.desc},
+  model:{name:'模特',start:'待審核',done:'',unit:'money',
+    flow:[['登記','設計師'],['審核','店長']],
+    fields:[{k:'date',l:'日期',t:'date',def:today},{k:'model',l:'模特名字(Pos)',t:'text'},
+      {k:'ig',l:'IG 帳號',t:'text',opt:1,ph:'@'},{k:'coop',l:'配合方式',t:'select',o:['免費','收材料費','半價','其他']},
+      {k:'purpose',l:'目的',t:'text',list:'purposeList',full:1},{k:'works',l:'已收集作品',t:'check'}],
+    lines:'model',
+    title:c=>c.model+'（'+c.length+'）',meta:c=>c.date+' · '+c.coop+' · '+c.purpose+(c.ig?' · '+c.ig:'')+' · 收集作品：'+c.works,
+    detail:c=>c.items.replace(/ (\d+)(?=；|$)/g,(m,p)=>' '+Number(p).toLocaleString('zh-TW'))+'　原價合計 '+money(c.total)},
+  buy:{name:'員購',start:'待審核',done:'已完成',unit:'count',
+    flow:[['送出','夥伴'],['審核','店長'],['完成','店長']],
+    fields:[{k:'vendor',l:'廠商',t:'vendor',full:1}],lines:'buy',after:[{k:'desc',l:'備註',t:'area',opt:1,ph:'例如：顏色、香味'}],
+    title:c=>c.vendor,meta:c=>c.created.slice(0,10),detail:c=>c.items+(c.desc?'　備註：'+c.desc:'')},
+  leave:{name:'請假',start:'待送審',done:'',file:'證明文件（病假單等）',unit:'days',
+    flow:[['申請','夥伴'],['送審','直屬主管'],['核准','店長']],
+    fields:[{k:'type',l:'假別',t:'select',o:['特休','事假','病假','公假','婚假','喪假','生理假','其他'],full:1},
+      {k:'start',l:'開始日期',t:'date',def:today},{k:'end',l:'結束日期',t:'date',def:today},
+      {k:'days',l:'天數',t:'num',step:.5},{k:'agent',l:'職務代理人',t:'text',opt:1},{k:'desc',l:'事由',t:'area',opt:1}],
+    title:c=>c.type,meta:c=>c.start+(c.end!==c.start?' ～ '+c.end:''),detail:c=>[c.agent?'代理人：'+c.agent:'',c.desc].filter(Boolean).join(' · ')}
+};
+/* 分頁：key 是表單，review=true 表示審核模式 */
+function tabList(){
+  const all=Object.keys(FORMS);
+  if(S.role==='manager')return all.map(k=>({id:k,form:k,review:true,label:FORMS[k].name}));
+  const t=all.map(k=>({id:k,form:k,review:false,label:FORMS[k].name}));
+  if(S.role==='supervisor')t.push({id:'leaveReview',form:'leave',review:true,label:'請假送審'});
+  return t;
+}
+const T=()=>tabList().find(t=>t.id===tab)||tabList()[0];
+const F=()=>FORMS[T().form];
+const big=(v)=>F().unit==='days'?(+v||0)+' 天':F().unit==='count'?(+v||0)+' 筆':money(v);
+const valueOf=c=>F().unit==='days'?(+c.days||0):F().unit==='count'?1:(+c.amount||0);
+
+async function api(action,data){
+  if(!window.API_URL||!/^https:\/\//.test(window.API_URL))throw new Error('還沒設定後台網址（config.js）');
+  const r=await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,pw:S.pw,name:S.name,form:T().form,mine:!T().review},data||{}))});
+  const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'發生錯誤');
+  return j;
+}
+const save=()=>{try{localStorage.setItem('appSession2',JSON.stringify(S));localStorage.setItem('appTab2',tab)}catch(_){}};
+
+/* ===== 登入 ===== */
+async function doLogin(){const j=await api('login');S.role=j.role;S.cfg={prices:j.prices||{},ratio:j.ratio||.1,vendors:j.vendors||[],sizes:j.sizes||[]};save()}
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('#lname').value.trim(),pw=$('#lpw').value;
+  if(!name||!pw){$('#lmsg').textContent='請填名字和密碼';$('#lmsg').className='msg err';return}
+  $('#lmsg').textContent='登入中…';$('#lmsg').className='msg';
+  S={name,pw};
+  try{await doLogin();start()}catch(err){S={};$('#lmsg').textContent=err.message;$('#lmsg').className='msg err'}
+});
+$('#logout').addEventListener('click',()=>{try{localStorage.removeItem('appSession2')}catch(_){}location.reload()});
+
+function start(){
+  $('#loginBox').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;$('#stats').hidden=false;$('#tabs').hidden=false;
+  const r={manager:'在這裡審核和放行大家的申請。',supervisor:'可以申請，也可以送審夥伴的請假。',staff:'選擇要申請的項目。'}[S.role]||'';
+  $('#hello').textContent=S.name+'，你好！'+r;
+  $('#tabs').innerHTML=tabList().map(t=>`<button type="button" data-t="${t.id}">${esc(t.label)}</button>`).join('');
+  switchTab(T().id);
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.t!==tab)switchTab(b.dataset.t)});
+
+function switchTab(id){
+  tab=id;save();filter='全部';confirmDel=null;rows=[];
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===id)));
+  const f=F(),rv=T().review;
+  $('#form').hidden=rv;$('#app').classList.toggle('wide',rv);$('#mgrTools').hidden=!rv;
+  $('#formTitle').textContent=f.name==='借資'?'借資（預支薪資）':'新增'+f.name+'申請';
+  $('#listTitle').textContent=rv?f.name+'｜每月紀錄':'我的'+f.name+'申請（近 6 個月）';
+  $('#s3l').textContent=f.done||'合計（不含退回）';
+  $('#month').innerHTML='';$('#list').innerHTML='<div class="empty">載入中…</div>';$('#sum').innerHTML='';
+  if(!rv)buildForm();
+  load();
+}
+
+/* ===== 產生表單 ===== */
+function fieldHTML(f){
+  if(f.t==='sec')return `<div class="sec full">${esc(f.l)}</div>`;
+  const id='f_'+f.k,full=(f.full||f.t==='area'||f.t==='money'||f.t==='check')?'full':'';
+  if(f.t==='check')return `<label class="check full" for="${id}"><input id="${id}" type="checkbox">${esc(f.l)}</label>`;
+  let inp;
+  if(f.t==='money')inp=`<div class="amt"><span>NT$</span><input id="${id}" class="num" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></div>`;
+  else if(f.t==='num')inp=`<input id="${id}" type="number" inputmode="decimal" min="0" step="${f.step||1}" placeholder="0">`;
+  else if(f.t==='date')inp=`<input id="${id}" type="date">`;
+  else if(f.t==='area')inp=`<textarea id="${id}" maxlength="300" placeholder="${esc(f.ph||'')}"></textarea>`;
+  else if(f.t==='select')inp=`<select id="${id}">${f.o.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+  else if(f.t==='vendor')inp=`<select id="${id}">${C().vendors.length?C().vendors.map(o=>`<option>${esc(o)}</option>`).join(''):'<option value="">（請先在試算表填廠商）</option>'}</select>`;
+  else inp=`<input id="${id}" maxlength="100" placeholder="${esc(f.ph||'')}"${f.list?` list="${f.list}"`:''}${f.num?' inputmode="numeric"':''}>`;
+  return `<div class="fl ${full}"><label for="${id}">${esc(f.l)}${f.opt?' <small>選填</small>':''}</label>${inp}</div>`;
+}
+function buildForm(){
+  const f=F();
+  $('#fields').innerHTML=f.fields.map(fieldHTML).join('');
+  f.fields.forEach(x=>{if(x.def){const el=$('#f_'+x.k);if(x.t==='check')el.checked=!!x.def();else el.value=x.def()}});
+  len='';mlines=[{item:Object.keys(C().prices)[0]||'其他',name:'',price:''}];blines=[{name:'',size:C().sizes[0]||'',qty:1}];
+  renderExtra();
+  if(tab==='claim'){try{const b=JSON.parse(localStorage.getItem('bank:'+S.name)||'null');if(b){$('#f_bank').value=b.bank||'';$('#f_accName').value=b.accName||'';$('#f_accNo').value=b.accNo||''}}catch(_){}}
+  $('#fileBox').hidden=!f.file;$('#fileL').innerHTML=esc(f.file||'')+' <small>選填，可拍照或上傳 PDF</small>';
+  $('#flow').innerHTML=f.flow.map((s,i)=>`<div><i>${i+1}</i><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+  clearFile();say('');
+}
+function renderExtra(){
+  const f=F();let h='';
+  if(f.note)h+=`<div class="calc"><span>${esc(f.note)}</span></div>`;
+  if(f.lines==='model'){
+    const items=Object.keys(C().prices).concat(['其他']);
+    h+=`<div class="fl"><span class="lb">耗材長度</span><div class="lens">${['S','M','L','XL'].map(s=>`<button type="button" data-len="${s}" aria-pressed="${len===s}">${s}</button>`).join('')}</div></div>`;
+    h+=`<div class="lines"><div class="lh"><span>項目</span><span style="padding-right:44px">原價</span></div>`+mlines.map((l,i)=>{
+      const other=l.item==='其他',p=other?'':priceOf(l.item);
+      return `<div class="ln"><div class="lrow"><select data-mi="${i}" aria-label="項目">${items.map(o=>`<option${o===l.item?' selected':''}>${esc(o)}</option>`).join('')}</select>
+        ${other?`<input class="pr num" data-mp="${i}" type="number" inputmode="numeric" placeholder="原價" value="${esc(l.price)}">`:`<span class="pr num">${len?money(p):'先選髮長'}</span>`}
+        <button type="button" class="x" data-mx="${i}" aria-label="移除">×</button></div>
+        ${other?`<input data-mn="${i}" placeholder="請寫上項目名稱" value="${esc(l.name)}" style="margin-top:8px">`:''}</div>`}).join('')+
+      `<button type="button" class="add" id="addM">＋ 新增項目</button><div class="hint">原價依試算表「價目表」自動帶入；選「其他」時自己填名稱和原價</div></div>`;
+    const tot=mtotal();
+    h+=`<div class="calc"><div>耗材成本<small>原價合計 ${tot.toLocaleString('zh-TW')} × ${Math.round(C().ratio*100)}%</small></div><b class="num">${money(tot*C().ratio)}</b></div>`;
+  }
+  if(f.lines==='buy'){
+    h+=blines.map((l,i)=>`<div class="bl"><div class="lh"><span>品項 ${i+1}</span>${blines.length>1?`<button type="button" class="x" data-bx="${i}" aria-label="移除" style="min-height:24px">×</button>`:''}</div>
+      <input data-bn="${i}" placeholder="例如：洗髮精" value="${esc(l.name)}">
+      <div class="g2" style="margin-top:10px"><div class="fl" style="margin:0"><span class="lb">大小</span><select data-bs="${i}">${C().sizes.map(s=>`<option${s===l.size?' selected':''}>${esc(s)}</option>`).join('')}</select></div>
+      <div class="fl" style="margin:0"><span class="lb">數量</span><div class="qty"><button type="button" data-bq="${i}" data-d="-1" aria-label="減少">−</button><input data-bqv="${i}" class="num" type="number" min="1" value="${l.qty}" aria-label="數量"><button type="button" data-bq="${i}" data-d="1" aria-label="增加">＋</button></div></div></div></div>`).join('')+
+      `<button type="button" class="add" id="addB">＋ 新增品項</button>`;
+    h+=(f.after||[]).map(fieldHTML).join('');
+  }
+  const keep={};document.querySelectorAll('#extra [id^=f_]').forEach(el=>keep[el.id]=el.value);
+  $('#extra').innerHTML=h;
+  Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});
+}
+function priceOf(item){const p=C().prices[item];if(!p)return 0;return p[len]||p.S||p.M||p.L||p.XL||0}
+function mtotal(){return mlines.reduce((t,l)=>t+(l.item==='其他'?(+l.price||0):(len?priceOf(l.item):0)),0)}
+
+$('#extra').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.len){len=b.dataset.len;renderExtra()}
+  else if(b.id==='addM'){mlines.push({item:Object.keys(C().prices)[0]||'其他',name:'',price:''});renderExtra()}
+  else if(b.dataset.mx!=null){mlines.splice(+b.dataset.mx,1);if(!mlines.length)mlines.push({item:'其他',name:'',price:''});renderExtra()}
+  else if(b.id==='addB'){blines.push({name:'',size:C().sizes[0]||'',qty:1});renderExtra()}
+  else if(b.dataset.bx!=null){blines.splice(+b.dataset.bx,1);renderExtra()}
+  else if(b.dataset.bq!=null){const l=blines[+b.dataset.bq];l.qty=Math.max(1,(+l.qty||1)+(+b.dataset.d));renderExtra()}
+});
+$('#extra').addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.mi!=null){mlines[+d.mi].item=t.value;renderExtra()}
+  if(d.bs!=null)blines[+d.bs].size=t.value;
+});
+$('#extra').addEventListener('input',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.mp!=null){mlines[+d.mp].price=t.value;const tot=mtotal();const c=$('#extra .calc:last-child');if(c)c.innerHTML=`<div>耗材成本<small>原價合計 ${tot.toLocaleString('zh-TW')} × ${Math.round(C().ratio*100)}%</small></div><b class="num">${money(tot*C().ratio)}</b>`}
+  if(d.mn!=null)mlines[+d.mn].name=t.value;
+  if(d.bn!=null)blines[+d.bn].name=t.value;
+  if(d.bqv!=null)blines[+d.bqv].qty=t.value;
+});
+
+function workdays(a,b){const s=new Date(a),e=new Date(b);if(isNaN(s)||isNaN(e)||e<s)return'';let n=0;for(const d=new Date(s);d<=e;d.setDate(d.getDate()+1)){const w=d.getDay();if(w&&w<6)n++}return n}
+$('#fields').addEventListener('input',e=>{
+  if(tab==='leave'&&(e.target.id==='f_start'||e.target.id==='f_end')){
+    if(e.target.id==='f_start'&&$('#f_end').value<$('#f_start').value)$('#f_end').value=$('#f_start').value;
+    const n=workdays($('#f_start').value,$('#f_end').value);if(n!=='')$('#f_days').value=n;
+  }
+});
+
+/* ===== 讀取與顯示 ===== */
+async function load(month){
+  $('#lerr').textContent='';const id=tab;
+  try{
+    const j=await api('list',{month:month||$('#month').value||''});
+    if(id!==tab)return;
+    rows=j.rows||[];
+    if(T().review){
+      $('#month').innerHTML=j.months.length?j.months.map(m=>`<option value="${esc(m)}">${esc(m.replace('-',' 年 '))} 月</option>`).join(''):'<option value="">尚無紀錄</option>';
+      $('#month').value=j.month||'';
+    }
+    render();
+  }catch(err){if(id===tab){$('#lerr').textContent='讀取失敗：'+err.message;$('#list').innerHTML=''}}
+}
+function visible(){
+  const q=($('#q').value||'').trim().toLowerCase();
+  return rows.filter(c=>(filter==='全部'||c.status===filter)&&(!q||Object.values(c).join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+}
+function summary(){
+  if(!T().review||!rows.length){$('#sum').innerHTML='';return}
+  const f=F(),ok=rows.filter(c=>c.status!=='已退回');
+  const table=(title,m)=>`<table><caption>${esc(title)}</caption><tbody>${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="num">${esc(f.unit==='days'?v+' 天':f.unit==='count'?v+' 筆':money(v))}</td></tr>`).join('')}</tbody></table>`;
+  const by=(fn)=>{const m={};ok.forEach(c=>{const g=fn(c)||'（未填）';m[g]=(m[g]||0)+valueOf(c)});return m};
+  if(tab==='model'){
+    const items={};ok.forEach(c=>String(c.items).split('；').forEach(s=>{const m=s.match(/^(.*) (\d+)$/);if(m){const k=m[1].replace(/^其他:.*/,'其他');items[k]=(items[k]||0)+Number(m[2])*C().ratio}}));
+    $('#sum').innerHTML=table('依設計師的耗材成本',by(c=>c.name))+table('依項目的耗材成本',items);
+  }else if(f.unit==='days')$('#sum').innerHTML=table('依同事的請假天數',by(c=>c.name))+table('依假別',by(c=>c.type));
+  else if(tab==='buy')$('#sum').innerHTML=table('依申請人',by(c=>c.name))+table('依廠商',by(c=>c.vendor));
+  else $('#sum').innerHTML=table('依申請人合計',by(c=>c.name));
+}
+function actions(c){
+  const f=F(),id=esc(c.id),st=c.status,role=S.role;
+  const note=`<input placeholder="備註（退回時必填）" data-note="${id}">`;
+  const btn=(act,txt,cls)=>`<button type="button" class="${cls||''}" data-act="${act}" data-id="${id}">${txt}</button>`;
+  if(!T().review){
+    return st===f.start?`<button type="button" class="no" data-del="${id}">${confirmDel===c.id?'確定撤回？':'撤回申請'}</button>`:'';
+  }
+  if(role==='supervisor')return st==='待送審'?note+btn('forward','送審','ok')+btn('rejected','退回','no'):'';
+  if(st==='待送審')return note+btn('approved','直接核准','ok')+btn('forward','送審')+btn('rejected','退回','no');
+  if(st===f.start||st==='待核准')return note+btn('approved','核准','ok')+btn('rejected','退回','no');
+  if(st==='已核准'&&f.done)return btn('done',f.done==='已放行'?'放行（已匯款）':'標記'+f.done,'done')+btn('pending','改回待審');
+  return btn('pending','改回待審');
+}
+function render(){
+  const f=F(),rv=T().review;
+  const sum=fn=>rows.filter(fn).reduce((t,c)=>t+valueOf(c),0);
+  $('#s1').textContent=big(sum(c=>[f.start,'待核准'].includes(c.status)));
+  $('#s2').textContent=big(sum(c=>c.status==='已核准'));
+  $('#s3').textContent=big(f.done?sum(c=>c.status===f.done):sum(c=>c.status!=='已退回'));
+  const sts=['全部',f.start].concat(tab==='leave'||T().form==='leave'?['待核准']:[],['已核准','已退回'],f.done?[f.done]:[]);
+  $('#chips').innerHTML=sts.map(s=>`<button type="button" data-f="${s}" aria-pressed="${filter===s}">${s} ${s==='全部'?rows.length:rows.filter(c=>c.status===s).length}</button>`).join('');
+  summary();
+  const list=visible();
+  if(!list.length){$('#list').innerHTML=`<div class="empty">${rows.length?'沒有符合條件的申請':(rv?'這個月還沒有'+f.name+'申請':'還沒有紀錄，從左邊填第一張吧')}</div>`;return}
+  $('#list').innerHTML=list.map(c=>{
+    const det=f.detail(c),md=rv&&f.mgrDetail?f.mgrDetail(c):'',a=actions(c);
+    const fl=f.file?(rv?(/^https:\/\//.test(c.file)?`<a href="${esc(c.file)}" target="_blank" rel="noopener">查看${esc(f.file.replace(/（.*/,''))}</a>`:''):(c.file?`<span class="meta">已附${esc(f.file.replace(/（.*/,''))}</span>`:'')):'';
+    return `<div class="item">
+      <div><h3>${esc(f.title(c))}</h3><div class="meta">${esc(f.meta(c))}${rv?' · '+esc(c.name):''}</div></div>
+      <div><div class="big num">${esc(big(valueOf(c)))}</div><div style="text-align:right"><span class="tag t-${esc(c.status)}">${esc(c.status)}</span></div></div>
+      ${det?`<div class="desc">${esc(det)}</div>`:''}${md?`<div class="desc meta">${esc(md)}</div>`:''}${fl?`<div class="desc">${fl}</div>`:''}
+      ${c.note?`<div class="note ${c.status==='已退回'?'bad':''}">主管備註：${esc(c.note)}${c.by?'（'+esc(c.by)+'）':''}</div>`:''}
+      ${a?`<div class="acts">${a}</div>`:''}</div>`}).join('');
+}
+
+/* ===== 附件 ===== */
+const toB64=blob=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
+async function prepFile(f){
+  if(f.type==='application/pdf'){if(f.size>8*1024*1024)throw new Error('PDF 請小於 8 MB');return{type:f.type,data:await toB64(f)}}
+  if(!f.type.startsWith('image/'))throw new Error('附件請用照片或 PDF');
+  const img=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.82));
+  return{type:'image/jpeg',data:await toB64(blob)};
+}
+function clearFile(){file=null;$('#file').value='';$('#fileTxt').textContent='點這裡選擇檔案';$('#drop').classList.remove('has')}
+$('#file').addEventListener('change',e=>{file=e.target.files[0]||null;$('#fileTxt').textContent=file?'已選擇：'+file.name:'點這裡選擇檔案';$('#drop').classList.toggle('has',!!file)});
+
+/* ===== 送出 ===== */
+const say=(t,k)=>{$('#msg').textContent=t;$('#msg').className='msg '+(k||'')};
+function collect(){
+  const f=F(),d={};
+  f.fields.concat(f.after||[]).forEach(x=>{if(x.t==='sec'||x.local)return;const el=$('#f_'+x.k);if(!el)return;d[x.k]=x.t==='check'?(el.checked?'是':'否'):el.value.trim()});
+  if(f.lines==='model'){d.length=len;d.lines=mlines.map(l=>({item:l.item,name:l.name.trim(),price:l.price}))}
+  if(f.lines==='buy')d.lines=blines.map(l=>({name:l.name.trim(),size:l.size,qty:l.qty}));
+  return d;
+}
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=F(),d=collect();
+  for(const x of f.fields.concat(f.after||[])){
+    if(x.opt||x.t==='check'||x.t==='sec')continue;
+    const v=d[x.k];
+    if((x.t==='money'||x.t==='num')?!(+v>0):!v){say('請填寫「'+x.l+'」','err');const el=$('#f_'+x.k);el&&el.focus();return}
+  }
+  if(f.lines==='model'){
+    if(!len){say('請選耗材長度','err');return}
+    for(const l of d.lines){if(l.item==='其他'&&(!l.name||!(+l.price>0))){say('選「其他」時請填項目名稱和原價','err');return}}
+  }
+  if(f.lines==='buy'){for(const l of d.lines){if(!l.name){say('請填品項名稱','err');return}}}
+  if(tab==='leave'&&d.end<d.start){say('結束日期不能早於開始日期','err');return}
+  const btn=$('#submit');btn.disabled=true;say('送出中，請稍候…');
+  try{
+    const fl=(f.file&&file)?await prepFile(file):null;
+    await api('submit',{data:d,file:fl});
+    if(tab==='claim'){try{if($('#f__remember').checked)localStorage.setItem('bank:'+S.name,JSON.stringify({bank:d.bank,accName:d.accName,accNo:d.accNo}));else localStorage.removeItem('bank:'+S.name)}catch(_){}}
+    buildForm();say('已送出！審核後狀態會更新','ok');load();
+  }catch(err){say('送出失敗：'+err.message,'err')}
+  finally{btn.disabled=false}
+});
+
+/* ===== 列表按鈕 ===== */
+$('#list').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  $('#lerr').textContent='';
+  if(b.dataset.del){
+    const id=b.dataset.del;
+    if(confirmDel!==id){confirmDel=id;render();return}
+    confirmDel=null;b.disabled=true;
+    try{await api('withdraw',{id});load()}catch(err){$('#lerr').textContent=err.message;b.disabled=false}
+    return;
+  }
+  if(b.dataset.act){
+    const id=b.dataset.id,act=b.dataset.act;
+    const inp=document.querySelector(`[data-note="${CSS.escape(id)}"]`);
+    const note=inp?inp.value.trim():'';
+    if(act==='rejected'&&!note){$('#lerr').textContent='退回時請在備註寫原因';inp&&inp.focus();return}
+    b.disabled=true;
+    try{await api('review',{id,status:act,note});load($('#month').value)}catch(err){$('#lerr').textContent=err.message;b.disabled=false}
+  }
+});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;render()}});
+$('#q').addEventListener('input',render);
+$('#month').addEventListener('change',()=>load($('#month').value));
+$('#reload').addEventListener('click',()=>load($('#month').value));
+$('#copy').addEventListener('click',async()=>{
+  const f=F(),cols=f.fields.concat(f.after||[]).filter(x=>x.t!=='sec'&&!x.local);
+  const extra=tab==='model'?[['length','耗材長度'],['items','項目明細'],['total','原價合計'],['amount','耗材成本']]:tab==='buy'?[['items','品項明細']]:[];
+  const head=['編號','申請人'].concat(cols.map(x=>x.l),extra.map(x=>x[1]),['狀態','主管備註']);
+  const lines=visible().map(c=>[c.id,c.name].concat(cols.map(x=>String(c[x.k]??'').replace(/\s+/g,' ')),extra.map(x=>c[x[0]]),[c.status,c.note]).join('\t'));
+  try{await navigator.clipboard.writeText([head.join('\t'),...lines].join('\n'));$('#copy').textContent='已複製，可貼到 Excel'}catch(_){$('#copy').textContent='無法複製'}
+  setTimeout(()=>{$('#copy').textContent='複製成表格'},2500);
+});
+
+/* ===== 啟動：每次打開都重新取得價目表與廠商 ===== */
+(async()=>{
+  if(!(S.pw&&S.role))return;
+  try{await doLogin()}catch(_){try{localStorage.removeItem('appSession2')}catch(__){}S={};return}
+  start();
+})();
+}
+</script>
+</body>
+</html>
