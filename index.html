@@ -91,7 +91,7 @@ button:disabled{opacity:.55;cursor:wait}
 .meta{color:var(--mute);font-size:13px}
 .big{text-align:right;font-size:19px;font-weight:600;white-space:nowrap}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap;background:var(--soft);color:var(--dark2)}
-.t-待審核,.t-待叫貨,.t-已叫貨{background:var(--ab);color:var(--a)}.t-已退回{background:var(--rb);color:var(--r)}.t-已放行,.t-已撥款,.t-已完成,.t-已登記,.t-已領料{background:var(--bb);color:var(--b)}
+.t-待審核,.t-待叫貨,.t-已叫貨{background:var(--ab);color:var(--a)}.t-已退回,.t-缺貨{background:var(--rb);color:var(--r)}.t-已放行,.t-已撥款,.t-已完成,.t-已登記,.t-已領料{background:var(--bb);color:var(--b)}
 .desc{grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
 .note{grid-column:1/-1;font-size:14px;background:var(--soft);padding:6px 10px;border-radius:8px}
 .note.bad{background:var(--rb);color:var(--r)}
@@ -198,7 +198,7 @@ const FORMS={
     lines:'model',
     title:c=>c.model+'（'+c.length+'）',meta:c=>c.date+' · '+c.coop+' · '+c.purpose+(c.ig?' · '+c.ig:'')+' · 收集作品：'+c.works,
     detail:c=>c.items.replace(/ (\d+)(?=；|$)/g,(m,p)=>' '+Number(p).toLocaleString('zh-TW'))+'　原價合計 '+money(c.total)},
-  buy:{name:'員購',start:'待叫貨',ok:'已叫貨',done:'已領料',approver:'admin',okBtn:'已叫貨',doneBtn:'完成領料',unit:'count',
+  buy:{name:'員購',start:'待叫貨',ok:'已叫貨',done:'已領料',short:'缺貨',approver:'admin',okBtn:'已叫貨',doneBtn:'完成領料',unit:'count',
     flow:[['送出','夥伴'],['叫貨','行政'],['完成領料','行政']],
     fields:[{k:'vendor',l:'廠商',t:'vendor',full:1}],lines:'buy',after:[{k:'desc',l:'備註',t:'area',opt:1,ph:'例如：顏色、香味'}],
     title:c=>c.vendor,meta:c=>c.created.slice(0,10),detail:c=>c.items+(c.desc?'　備註：'+c.desc:'')},
@@ -409,12 +409,14 @@ function actions(c){
   const note=`<input placeholder="備註（退回時必填）" data-note="${id}">`;
   const btn=(act,txt,cls)=>`<button type="button" class="${cls||''}" data-act="${act}" data-id="${id}">${txt}</button>`;
   if(!T().review){
-    return st===f.start?`<button type="button" class="no" data-del="${id}">${confirmDel===c.id?'確定撤回？':'撤回申請'}</button>`:'';
+    return (st===f.start||(f.short&&st===f.short))?`<button type="button" class="no" data-del="${id}">${confirmDel===c.id?'確定撤回？':'撤回申請'}</button>`:'';
   }
   let h='';
   if(role===f.approver){
-    if(st===f.start)h+=note+btn('approved',f.direct?'放行（已匯款）':(f.okBtn||'核准'),'ok')+btn('rejected','退回','no');
+    if(st===f.start)h+=note+btn('approved',f.direct?'放行（已匯款）':(f.okBtn||'核准'),'ok')+(f.short?btn('short','缺貨','no'):'')+btn('rejected','退回','no');
+    else if(f.short&&st===f.short)h+=note+btn('approved','到貨，'+(f.okBtn||'核准'),'ok')+btn('rejected','退回','no')+btn('pending','改回'+f.start);
     else if(st===OK(f)||st==='已退回'||(f.direct&&st===f.done))h+=btn('pending','改回'+f.start);
+    if(f.short&&st===OK(f))h+=btn('short','缺貨','no');
   }
   if(role==='admin'&&!f.direct&&f.done){
     if(st===OK(f))h+=btn('done',f.doneBtn||(f.done==='已放行'?'放行':'標記'+f.done),'ok');
@@ -428,7 +430,7 @@ function render(){
   $('#s1').textContent=big(sum(c=>c.status===f.start));$('#s1l').textContent=f.start;
   $('#s2').textContent=big(sum(c=>c.status===OK(f)));$('#s2l').textContent=f.direct?'—':OK(f);
   $('#s3').textContent=big(f.done?sum(c=>c.status===f.done):sum(c=>c.status!=='已退回'));
-  const sts=['全部',f.start].concat(f.direct?[]:[OK(f)],['已退回'],f.done?[f.done]:[]);
+  const sts=['全部',f.start].concat(f.direct?[]:[OK(f)],f.short?[f.short]:[],['已退回'],f.done?[f.done]:[]);
   $('#chips').innerHTML=sts.map(s=>`<button type="button" data-f="${s}" aria-pressed="${filter===s}">${s} ${s==='全部'?rows.length:rows.filter(c=>c.status===s).length}</button>`).join('');
   summary();
   const list=visible();
