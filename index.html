@@ -127,9 +127,10 @@ a{color:var(--dark2)}
   <form class="card" id="loginForm">
     <h2>登入</h2>
     <div class="fl"><label for="lname">你的名字</label><input id="lname" maxlength="30" autocomplete="name" placeholder="例如：王小明"></div>
-    <div class="fl"><label for="lpw">公司密碼</label><input id="lpw" type="password" autocomplete="current-password"></div>
-    <button class="pri" type="submit">進入</button>
-    <div class="hint">夥伴、直屬主管、店長用不同密碼登入，系統會自動顯示對應的畫面。</div>
+    <div class="fl"><label for="lpw" id="lpwL">密碼</label><input id="lpw" type="password" autocomplete="current-password"></div>
+    <div class="fl" id="lpw2Box" hidden><label for="lpw2">再輸入一次密碼</label><input id="lpw2" type="password" autocomplete="new-password"></div>
+    <button class="pri" type="submit" id="lbtn">進入</button>
+    <div class="hint" id="lhint">用自己的名字和密碼登入。第一次登入時會請你設定密碼。</div>
     <div class="msg" id="lmsg"></div>
   </form>
 </section>
@@ -171,7 +172,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=n=>'NT$ '+Math.round(Number(n)||0).toLocaleString('zh-TW');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let S={},tab='claim',rows=[],filter='全部',file=null,confirmDel=null,len='',mlines=[],blines=[];
-try{S=JSON.parse(localStorage.getItem('appSession2')||'{}');tab=localStorage.getItem('appTab2')||'claim'}catch(_){}
+try{S=JSON.parse(localStorage.getItem('appSession3')||'{}');tab=localStorage.getItem('appTab2')||'claim'}catch(_){}
 const C=()=>S.cfg||{prices:{},ratio:.1,vendors:[],sizes:[]};
 
 /* ===== 表單設定（欄位代號要和 Code.gs 一致）===== */
@@ -223,24 +224,42 @@ const valueOf=c=>F().unit==='days'?(+c.days||0):F().unit==='count'?1:(+c.amount|
 
 async function api(action,data){
   if(!window.API_URL||!/^https:\/\//.test(window.API_URL))throw new Error('還沒設定後台網址（config.js）');
-  const r=await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,pw:S.pw,name:S.name,form:T().form,mine:!T().review},data||{}))});
+  const r=await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,token:S.token,name:S.name,form:S.role?T().form:'',mine:S.role?!T().review:true},data||{}))});
   const j=await r.json();
-  if(!j.ok)throw new Error(j.error||'發生錯誤');
+  if(!j.ok){
+    if(j.error==='請重新登入'&&S.token){try{localStorage.removeItem('appSession3')}catch(_){}S={};setTimeout(()=>location.reload(),1200)}
+    throw new Error(j.error||'發生錯誤');
+  }
   return j;
 }
-const save=()=>{try{localStorage.setItem('appSession2',JSON.stringify(S));localStorage.setItem('appTab2',tab)}catch(_){}};
+const save=()=>{try{localStorage.setItem('appSession3',JSON.stringify(S));localStorage.setItem('appTab2',tab)}catch(_){}};
+const setCfg=j=>{S.role=j.role;S.name=j.name||S.name;S.cfg={prices:j.prices||{},ratio:j.ratio||.1,vendors:j.vendors||[],sizes:j.sizes||[]};save()};
 
-/* ===== 登入 ===== */
-async function doLogin(){const j=await api('login');S.role=j.role;S.cfg={prices:j.prices||{},ratio:j.ratio||.1,vendors:j.vendors||[],sizes:j.sizes||[]};save()}
+/* ===== 登入（第一次會請他設定密碼）===== */
+let setting=false;
+const lmsg=(t,k)=>{$('#lmsg').textContent=t;$('#lmsg').className='msg '+(k||'')};
 $('#loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('#lname').value.trim(),pw=$('#lpw').value;
-  if(!name||!pw){$('#lmsg').textContent='請填名字和密碼';$('#lmsg').className='msg err';return}
-  $('#lmsg').textContent='登入中…';$('#lmsg').className='msg';
-  S={name,pw};
-  try{await doLogin();start()}catch(err){S={};$('#lmsg').textContent=err.message;$('#lmsg').className='msg err'}
+  if(!name||!pw){lmsg('請填名字和密碼','err');return}
+  if(setting){
+    if(pw.length<4){lmsg('密碼至少 4 個字','err');return}
+    if(pw!==$('#lpw2').value){lmsg('兩次輸入的密碼不一樣','err');return}
+  }
+  lmsg(setting?'設定中…':'登入中…');
+  S={name};
+  try{
+    const j=await api(setting?'setpw':'login',{pw});
+    if(j.needSet){
+      setting=true;$('#lpw2Box').hidden=false;$('#lpwL').textContent='設定你的密碼（至少 4 個字）';
+      $('#lbtn').textContent='設定密碼並登入';$('#lhint').textContent='這是你第一次登入，請設定自己的密碼，之後就用它登入。';
+      $('#lpw').value='';$('#lpw').autocomplete='new-password';$('#lpw').focus();lmsg('');S={};return;
+    }
+    S.token=j.token;setCfg(j);start();
+  }catch(err){S={};lmsg(err.message,'err')}
 });
-$('#logout').addEventListener('click',()=>{try{localStorage.removeItem('appSession2')}catch(_){}location.reload()});
+$('#lname').addEventListener('input',()=>{if(setting){setting=false;$('#lpw2Box').hidden=true;$('#lpwL').textContent='密碼';$('#lbtn').textContent='進入';$('#lhint').textContent='用自己的名字和密碼登入。第一次登入時會請你設定密碼。'}});
+$('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(_){}try{localStorage.removeItem('appSession3')}catch(_){}location.reload()});
 
 function start(){
   $('#loginBox').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;$('#stats').hidden=false;$('#tabs').hidden=false;
@@ -499,8 +518,9 @@ $('#copy').addEventListener('click',async()=>{
 
 /* ===== 啟動：每次打開都重新取得價目表與廠商 ===== */
 (async()=>{
-  if(!(S.pw&&S.role))return;
-  try{await doLogin()}catch(_){try{localStorage.removeItem('appSession2')}catch(__){}S={};return}
+  try{localStorage.removeItem('appSession2')}catch(_){}   // 清掉舊版存的共用密碼
+  if(!(S.token&&S.role))return;
+  try{setCfg(await api('config'))}catch(_){return}
   start();
 })();
 }
