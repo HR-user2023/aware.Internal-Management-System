@@ -91,7 +91,7 @@ button:disabled{opacity:.55;cursor:wait}
 .meta{color:var(--mute);font-size:13px}
 .big{text-align:right;font-size:19px;font-weight:600;white-space:nowrap}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap;background:var(--soft);color:var(--dark2)}
-.t-待審核,.t-待送審,.t-待核准{background:var(--ab);color:var(--a)}.t-已退回{background:var(--rb);color:var(--r)}.t-已放行,.t-已撥款,.t-已完成{background:var(--bb);color:var(--b)}
+.t-待審核{background:var(--ab);color:var(--a)}.t-已退回{background:var(--rb);color:var(--r)}.t-已放行,.t-已撥款,.t-已完成,.t-已登記{background:var(--bb);color:var(--b)}
 .desc{grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
 .note{grid-column:1/-1;font-size:14px;background:var(--soft);padding:6px 10px;border-radius:8px}
 .note.bad{background:var(--rb);color:var(--r)}
@@ -112,7 +112,7 @@ a{color:var(--dark2)}
   <div class="wrap">
     <div class="top">
       <div><h1>吾明內部申請系統</h1><p id="hello"></p></div>
-      <button class="out" id="logout" hidden>登出</button>
+      <div style="display:flex;gap:8px;flex:none"><button class="out" id="mode" hidden>我要申請</button><button class="out" id="logout" hidden>登出</button></div>
     </div>
     <div class="tabs" id="tabs" hidden></div>
     <div class="stats" id="stats" hidden>
@@ -178,7 +178,7 @@ const C=()=>S.cfg||{prices:{},ratio:.1,vendors:[],sizes:[]};
 /* ===== 表單設定（欄位代號要和 Code.gs 一致）===== */
 const FORMS={
   claim:{name:'請款',start:'待審核',done:'已放行',file:'收據照片',unit:'money',
-    flow:[['送審','夥伴'],['審核','店長'],['放行匯款','店長']],
+    flow:[['送審','夥伴'],['審核','主管'],['放行匯款','行政']],
     fields:[{k:'amount',l:'金額',t:'money'},{k:'date',l:'消費日期',t:'date',def:today},
       {k:'cat',l:'類別',t:'select',o:['交通','餐費','美髮耗材','工具設備','教育課程','文具用品','郵寄快遞','其他']},
       {k:'desc',l:'用途說明',t:'area',ph:'例如：拜訪廠商的高鐵來回票'},
@@ -187,11 +187,11 @@ const FORMS={
       {k:'accNo',l:'帳號',t:'text',full:1,num:1},{k:'_remember',l:'記住我的帳戶，下次自動帶入',t:'check',local:1,def:()=>true}],
     title:c=>c.cat,meta:c=>c.date,detail:c=>c.desc,mgrDetail:c=>'匯款：'+c.bank+' · '+c.accName+' · '+c.accNo},
   advance:{name:'借資',start:'待審核',done:'已撥款',unit:'money',note:'預支金額會直接從薪資扣除',
-    flow:[['送審','夥伴'],['審核','店長'],['撥款','店長'],['薪資扣回','會計']],
+    flow:[['送審','夥伴'],['審核','主管'],['撥款','行政'],['薪資扣回','行政']],
     fields:[{k:'amount',l:'預支金額',t:'money'},{k:'needDate',l:'需要日期',t:'date',def:today,full:1},{k:'desc',l:'原因',t:'area',opt:1}],
     title:()=>'預支薪資',meta:c=>'需要 '+c.needDate,detail:c=>c.desc},
   model:{name:'模特',start:'待審核',done:'',unit:'money',
-    flow:[['登記','設計師'],['審核','店長']],
+    flow:[['登記','設計師'],['審核','主管']],
     fields:[{k:'date',l:'日期',t:'date',def:today},{k:'model',l:'模特名字(Pos)',t:'text'},
       {k:'ig',l:'IG 帳號',t:'text',opt:1,ph:'@'},{k:'coop',l:'配合方式',t:'select',o:['免費','收材料費','半價','其他']},
       {k:'purpose',l:'目的',t:'text',list:'purposeList',full:1},{k:'works',l:'已收集作品',t:'check'}],
@@ -199,11 +199,11 @@ const FORMS={
     title:c=>c.model+'（'+c.length+'）',meta:c=>c.date+' · '+c.coop+' · '+c.purpose+(c.ig?' · '+c.ig:'')+' · 收集作品：'+c.works,
     detail:c=>c.items.replace(/ (\d+)(?=；|$)/g,(m,p)=>' '+Number(p).toLocaleString('zh-TW'))+'　原價合計 '+money(c.total)},
   buy:{name:'員購',start:'待審核',done:'已完成',unit:'count',
-    flow:[['送出','夥伴'],['審核','店長'],['完成','店長']],
+    flow:[['送出','夥伴'],['審核','主管'],['完成','行政']],
     fields:[{k:'vendor',l:'廠商',t:'vendor',full:1}],lines:'buy',after:[{k:'desc',l:'備註',t:'area',opt:1,ph:'例如：顏色、香味'}],
     title:c=>c.vendor,meta:c=>c.created.slice(0,10),detail:c=>c.items+(c.desc?'　備註：'+c.desc:'')},
-  leave:{name:'請假',start:'待送審',done:'',file:'證明文件（病假單等）',unit:'days',
-    flow:[['申請','夥伴'],['送審','直屬主管'],['核准','店長']],
+  leave:{name:'請假',start:'待審核',done:'已登記',file:'證明文件（病假單等）',unit:'days',
+    flow:[['申請','夥伴'],['審核','主管'],['登記','行政']],
     fields:[{k:'type',l:'假別',t:'select',o:['特休','事假','病假','公假','婚假','喪假','生理假','其他'],full:1},
       {k:'start',l:'開始日期',t:'date',def:today},{k:'end',l:'結束日期',t:'date',def:today},
       {k:'days',l:'天數',t:'num',step:.5},{k:'agent',l:'職務代理人',t:'text',opt:1},{k:'desc',l:'事由',t:'area',opt:1}],
@@ -212,9 +212,8 @@ const FORMS={
 /* 分頁：key 是表單，review=true 表示審核模式 */
 function tabList(){
   const all=Object.keys(FORMS);
-  if(S.role==='manager')return all.map(k=>({id:k,form:k,review:true,label:FORMS[k].name}));
+  if(S.role!=='staff'&&S.mode!=='apply')return all.map(k=>({id:k,form:k,review:true,label:FORMS[k].name}));
   const t=all.map(k=>({id:k,form:k,review:false,label:FORMS[k].name}));
-  if(S.role==='supervisor')t.push({id:'leaveReview',form:'leave',review:true,label:'請假送審'});
   return t;
 }
 const T=()=>tabList().find(t=>t.id===tab)||tabList()[0];
@@ -259,11 +258,14 @@ $('#loginForm').addEventListener('submit',async e=>{
   }catch(err){S={};lmsg(err.message,'err')}
 });
 $('#lname').addEventListener('input',()=>{if(setting){setting=false;$('#lpw2Box').hidden=true;$('#lpwL').textContent='密碼';$('#lbtn').textContent='進入';$('#lhint').textContent='用自己的名字和密碼登入。第一次登入時會請你設定密碼。'}});
+$('#mode').addEventListener('click',()=>{S.mode=S.mode==='apply'?'review':'apply';tab=Object.keys(FORMS)[0];save();start()});
 $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(_){}try{localStorage.removeItem('appSession3')}catch(_){}location.reload()});
 
 function start(){
   $('#loginBox').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;$('#stats').hidden=false;$('#tabs').hidden=false;
-  const r={manager:'在這裡審核和放行大家的申請。',supervisor:'可以申請，也可以送審夥伴的請假。',staff:'選擇要申請的項目。'}[S.role]||'';
+  const apply=S.role==='staff'||S.mode==='apply';
+  const r=apply?'選擇要申請的項目。':{supervisor:'在這裡審核大家的申請。',admin:'主管核准後，在這裡放行、撥款和登記。'}[S.role]||'';
+  $('#mode').hidden=S.role==='staff';$('#mode').textContent=apply?'切換到審核':'我要申請';
   $('#hello').textContent=S.name+'，你好！'+r;
   $('#tabs').innerHTML=tabList().map(t=>`<button type="button" data-t="${t.id}">${esc(t.label)}</button>`).join('');
   switchTab(T().id);
@@ -408,19 +410,24 @@ function actions(c){
   if(!T().review){
     return st===f.start?`<button type="button" class="no" data-del="${id}">${confirmDel===c.id?'確定撤回？':'撤回申請'}</button>`:'';
   }
-  if(role==='supervisor')return st==='待送審'?note+btn('forward','送審','ok')+btn('rejected','退回','no'):'';
-  if(st==='待送審')return note+btn('approved','直接核准','ok')+btn('forward','送審')+btn('rejected','退回','no');
-  if(st===f.start||st==='待核准')return note+btn('approved','核准','ok')+btn('rejected','退回','no');
-  if(st==='已核准'&&f.done)return btn('done',f.done==='已放行'?'放行（已匯款）':'標記'+f.done,'done')+btn('pending','改回待審');
-  return btn('pending','改回待審');
+  if(role==='supervisor'){
+    if(st===f.start)return note+btn('approved','核准','ok')+btn('rejected','退回','no');
+    if(st==='已核准'||st==='已退回')return btn('pending','改回待審');
+    return '';
+  }
+  if(role==='admin'){
+    if(st==='已核准'&&f.done)return btn('done',f.done==='已放行'?'放行（已匯款）':'標記'+f.done,'ok');
+    if(f.done&&st===f.done)return btn('undone','改回已核准');
+  }
+  return '';
 }
 function render(){
   const f=F(),rv=T().review;
   const sum=fn=>rows.filter(fn).reduce((t,c)=>t+valueOf(c),0);
-  $('#s1').textContent=big(sum(c=>[f.start,'待核准'].includes(c.status)));
+  $('#s1').textContent=big(sum(c=>c.status===f.start));
   $('#s2').textContent=big(sum(c=>c.status==='已核准'));
   $('#s3').textContent=big(f.done?sum(c=>c.status===f.done):sum(c=>c.status!=='已退回'));
-  const sts=['全部',f.start].concat(tab==='leave'||T().form==='leave'?['待核准']:[],['已核准','已退回'],f.done?[f.done]:[]);
+  const sts=['全部',f.start,'已核准','已退回'].concat(f.done?[f.done]:[]);
   $('#chips').innerHTML=sts.map(s=>`<button type="button" data-f="${s}" aria-pressed="${filter===s}">${s} ${s==='全部'?rows.length:rows.filter(c=>c.status===s).length}</button>`).join('');
   summary();
   const list=visible();
