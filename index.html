@@ -182,6 +182,7 @@ details.sumd table{margin-bottom:8px}
 .fbitem{border-top:1px solid var(--line);padding:14px 0}
 .fbitem:first-child{border-top:0}
 .fbtext{margin:8px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.tlink{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:32px;padding:0;font-weight:500}
 .fbreply{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px}
 /* ===== 首頁圖示選單 ===== */
 .crumb{display:flex;align-items:center;gap:10px;margin-top:16px}
@@ -799,6 +800,16 @@ async function fbBadge(){
   if(S.role!=='hr')return;
   try{fbNew=(await api('fb.count')).pending||0;const b=document.querySelector('.tile[data-go=fb]');if(b){const d=b.querySelector('.dot');if(d)d.remove();if(fbNew)b.insertAdjacentHTML('afterbegin',`<em class="dot">${fbNew}</em>`)}}catch(_){}
 }
+const fbKey=()=>'fbCodes:'+S.name;
+const fbSaved=()=>{try{return JSON.parse(localStorage.getItem(fbKey())||'[]')}catch(_){return []}};
+const fbSave=list=>{try{localStorage.setItem(fbKey(),JSON.stringify(list.slice(0,30)))}catch(_){}};
+const fbRemember=c=>{const l=fbSaved().filter(x=>x!==c);l.unshift(c);fbSave(l)};
+function fbItemHTML(it,mine){
+  return `<div class="fbitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.date)} 送出${mine?' · '+esc(it.code):''}</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
+    <div class="fbtext">${esc(it.text)}</div>
+    ${it.reply?`<div class="fbreply"><b>人事回覆</b>${it.replyDate?' <span class="meta">'+esc(it.replyDate)+'</span>':''}<div style="margin-top:4px;white-space:pre-wrap">${esc(it.reply)}</div></div>`:'<div class="hint">人事還沒有回覆，晚點再來看看。</div>'}
+    ${mine?`<button type="button" class="tlink" data-forget="${esc(it.code)}" style="margin-top:6px;font-size:13px">從這支手機移除</button>`:''}</div>`;
+}
 function renderFbWrite(box){
   box.className='hrgrid';
   const writeHTML=`<h2>匿名意見箱</h2>
@@ -806,22 +817,33 @@ function renderFbWrite(box){
       <div><b>真的不會知道是誰寫的</b><br>系統不記錄你的名字、帳號，也不記幾點送出（只記日期）。只有人事看得到內容。</div></div>
     <div class="fl" style="margin-top:14px"><label for="fb_t">想說的話</label><textarea id="fb_t" maxlength="2000" rows="8" placeholder="任何建議、想法、遇到的問題都可以寫。&#10;小提醒：內容寫得太具體（例如提到自己的班表、只有你知道的事），別人可能猜得出是你。"></textarea>
       <div class="hint" style="text-align:right" id="fb_n">0 / 2000</div></div>
+    <label class="check" for="fb_keep"><input id="fb_keep" type="checkbox">記在這支手機上，之後不用查詢碼也能看回覆</label>
+    <div class="hint">建議只在自己的手機勾選。別人用這支手機登入你的帳號時，也看得到你投過的意見。</div>
     <button class="pri" type="button" id="fb_b">匿名送出</button><div class="msg" id="fb_m"></div>`;
-  box.innerHTML=`<section class="card" id="fb_card">${writeHTML}</section>
+  box.innerHTML=`${S.role==='hr'?'<button type="button" class="notice" id="fb_toInbox" style="grid-column:1/-1;margin:0"><em></em><b>你是人事：查看收到的匿名意見</b><span>前往 →</span></button>':''}<section class="card" id="fb_card">${writeHTML}</section>
     <section class="card"><h2>用查詢碼看回覆</h2><div class="hint" style="margin-bottom:10px">送出後會拿到一組查詢碼，輸入就能看人事有沒有回覆。</div>
       <div style="display:flex;gap:8px"><input id="fb_c" placeholder="例如 ABCD-EF23" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.08em"><button type="button" id="fb_cb" style="flex:none">查詢</button></div>
-      <div class="msg" id="fb_cm"></div><div id="fb_r"></div></section>`;
+      <div class="msg" id="fb_cm"></div><div id="fb_r"></div></section>
+    <section class="card" id="fb_mineCard" style="grid-column:1/-1" hidden><h2>我投過的意見 <span class="meta" style="font-size:14px;font-weight:500">（記在這支手機）</span></h2><div id="fb_mine"></div></section>`;
+  async function drawMine(){
+    const codes=fbSaved();$('#fb_mineCard').hidden=!codes.length;if(!codes.length)return;
+    $('#fb_mine').innerHTML='<div class="empty">載入中…</div>';
+    try{const items=(await api('fb.checkMany',{data:{codes}})).items;
+      $('#fb_mine').innerHTML=items.map(it=>it.missing?`<div class="fbitem"><span class="meta">${esc(it.code)}：找不到這則（可能已被刪除）</span> <button type="button" class="tlink" data-forget="${esc(it.code)}" style="font-size:13px">移除</button></div>`:fbItemHTML(it,true)).join('');
+    }catch(err){$('#fb_mine').innerHTML=`<div class="msg err">${esc(err.message)}</div>`}
+  }
+  $('#fb_mineCard').addEventListener('click',e=>{const b=e.target.closest('[data-forget]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定移除？（移除後要用查詢碼才看得到）';return}fbSave(fbSaved().filter(x=>x!==b.dataset.forget));drawMine()});
   const bind=()=>{
     $('#fb_t').addEventListener('input',e=>$('#fb_n').textContent=e.target.value.length+' / 2000');
     $('#fb_b').addEventListener('click',async e=>{
       const t=$('#fb_t').value.trim();if(t.length<5){hrMsg('#fb_m','內容至少寫 5 個字','err');return}
       const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定送出？送出後不能修改';return}
       busy(b,true,'送出中…');
-      try{const j=await api('fb.submit',{data:{text:t}});
+      try{const j=await api('fb.submit',{data:{text:t}});const kept=$('#fb_keep').checked;if(kept){fbRemember(j.code);drawMine()}
         $('#fb_card').innerHTML=`<h2>已送出，謝謝你！</h2><p style="margin:6px 0 0">人事會看到你的意見。這是你的<b>查詢碼</b>，之後用它看回覆：</p>
           <div class="fbcode num" id="fb_code">${esc(j.code)}</div>
           <button type="button" id="fb_copy" style="width:100%">複製查詢碼</button>
-          <div class="hint" style="margin-top:10px">請截圖或抄下來。<b>這組碼只會出現這一次</b>，系統也沒有記錄是你，弄丟就查不到了。</div>
+          <div class="hint" style="margin-top:10px">${kept?'已經記在這支手機上，下面「我投過的意見」看得到。換手機的話還是需要查詢碼，建議也截圖保存。':'請截圖或抄下來。<b>這組碼只會出現這一次</b>，系統也沒有記錄是你，弄丟就查不到了。'}</div>
           <button type="button" class="pri" id="fb_again">再寫一則</button>`;
         $('#fb_copy').addEventListener('click',async ev=>{try{await navigator.clipboard.writeText(j.code);ev.target.textContent='已複製 ✓'}catch(_){ev.target.textContent='請長按查詢碼複製'}});
         $('#fb_again').addEventListener('click',()=>{$('#fb_card').innerHTML=writeHTML;bind()});
@@ -832,21 +854,25 @@ function renderFbWrite(box){
   const check=async()=>{
     const c=$('#fb_c').value.trim();if(!c){hrMsg('#fb_cm','請輸入查詢碼','err');return}
     const b=$('#fb_cb');busy(b,true,'…');hrMsg('#fb_cm','');$('#fb_r').innerHTML='';
-    try{const it=(await api('fb.check',{data:{code:c}})).item;
-      $('#fb_r').innerHTML=`<div class="fbitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.date)} 送出</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
+    try{const it=(await api('fb.check',{data:{code:c}})).item,raw=c.toUpperCase().replace(/[^A-Z0-9]/g,''),code=raw.length===8?raw.slice(0,4)+'-'+raw.slice(4):raw;
+      const saved=fbSaved().includes(code);
+      $('#fb_r').innerHTML=(saved?'':`<button type="button" id="fb_keepThis" style="width:100%;margin-top:10px">記在這支手機上</button>`)+`<div class="fbitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.date)} 送出</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
         <div class="fbtext">${esc(it.text)}</div>
         ${it.reply?`<div class="fbreply"><b>人事回覆</b>${it.replyDate?' <span class="meta">'+esc(it.replyDate)+'</span>':''}<div style="margin-top:4px;white-space:pre-wrap">${esc(it.reply)}</div></div>`:'<div class="hint">人事還沒有回覆，晚點再來看看。</div>'}</div>`;
+      if($('#fb_keepThis'))$('#fb_keepThis').addEventListener('click',ev=>{fbRemember(code);ev.target.remove();hrMsg('#fb_cm','已記在這支手機上','ok');drawMine()});
     }catch(err){hrMsg('#fb_cm',err.message,'err')}
     busy(b,false);
   };
+  drawMine();
   $('#fb_cb').addEventListener('click',check);
+  if($('#fb_toInbox'))$('#fb_toInbox').addEventListener('click',()=>renderFbInbox(box));
   $('#fb_c').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
 }
 const fbTag=s=>({'未處理':'t-待審核','處理中':'t-已叫貨','已處理':'t-已放行'}[s]||'');
 async function renderFbInbox(box){
   box.className='hrone';
-  box.innerHTML=`<section class="card"><h2>匿名意見箱</h2>
-    <div class="hint" style="margin-bottom:12px">這裡的意見都是匿名的，系統沒有記錄是誰寫的。回覆後，投稿人可以用自己的查詢碼看到。</div>
+  box.innerHTML=`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">匿名意見箱</h2><button type="button" id="fb_toWrite" style="flex:none">我也要寫</button></div>
+    <div class="hint" style="margin:8px 0 12px">這裡的意見都是匿名的，系統沒有記錄是誰寫的。回覆後，投稿人可以用自己的查詢碼看到。</div>
     <div class="chips" id="fb_chips"></div><div class="msg" id="fb_lm"></div><div id="fb_list"><div class="empty">載入中…</div></div></section>`;
   let list=[],flt='未處理';
   const draw=()=>{
@@ -860,8 +886,9 @@ async function renderFbInbox(box){
       <div style="display:flex;gap:8px;margin-top:8px"><select data-s style="flex:1">${['未處理','處理中','已處理'].map(s=>`<option${s===it.status?' selected':''}>${s}</option>`).join('')}</select><button type="button" class="ok" data-save style="flex:1">儲存</button></div>
     </div>`).join(''):`<div class="empty">${flt==='未處理'?'目前沒有未處理的意見 🎉':'沒有意見'}</div>`;
   };
-  try{const j=await api('fb.list');list=j.list}catch(err){hrMsg('#fb_lm',err.message,'err');$('#fb_list').innerHTML='';return}
-  if(T().kind!=='fbInbox')return;
+  $('#fb_toWrite').addEventListener('click',()=>renderFbWrite(box));
+  try{const j=await api('fb.list');list=j.list}catch(err){hrMsg('#fb_lm','讀取失敗：'+err.message,'err');$('#fb_list').innerHTML='';return}
+  if(tab!=='fb')return;
   if(!list.some(x=>x.status==='未處理'))flt='全部';
   draw();
   $('#fb_chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;draw()}});
