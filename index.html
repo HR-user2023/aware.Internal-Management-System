@@ -408,7 +408,7 @@ function start(){
   const want=(location.hash||'').slice(1);   // 從信件連結進來：#course 直接開課程、#leave 直接開請假
   if(want&&tabList().some(t=>t.id===want)){history.replaceState(null,'',location.pathname+location.search);switchTab(want)}
   else goHome();
-  courseBadge();fbBadge();
+  homeBadges();
 }
 $('#toList').addEventListener('click',()=>$('#listCard').scrollIntoView({behavior:'smooth',block:'start'}));
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.t!==tab)switchTab(b.dataset.t)});
@@ -561,7 +561,7 @@ $('#fields').addEventListener('input',e=>{
 
 /* ===== 讀取與顯示 ===== */
 const MEMO={};
-function mailMsg(m){if(!m||m.skipped)return '';if(!m.total)return '沒有寄出通知：'+(m.error||'沒有人有 Email');return '已寄出 '+m.sent+' / '+m.total+' 封通知'+(m.failed?'，'+m.failed+' 封失敗：'+(m.error||''):'')}   // 速度優化：先顯示上次的資料，背景再更新
+function mailMsg(m){if(!m||m.skipped)return '';if(!m.total)return '沒有寄出通知：'+(m.error||'沒有人有 Email');if(m.queued&&!m.failed)return '通知信會在 1～2 分鐘內寄給 '+m.total+' 人';return '已寄出 '+m.sent+' / '+m.total+' 封通知'+(m.failed?'，'+m.failed+' 封失敗：'+(m.error||''):'')}   // 速度優化：先顯示上次的資料，背景再更新
 async function load(month){
   $('#lerr').textContent='';const id=tab,m=month||$('#month').value||'',key='L:'+tab+':'+T().review+':'+m;
   const apply=j=>{
@@ -806,6 +806,19 @@ function hrRender(kind){
 }
 
 /* ---------- 匿名意見箱 ---------- */
+/* 首頁紅點一次查完，接著在背景預先載入常用頁面的資料 */
+function setDot(id,n){const b=document.querySelector(`.tile[data-go=${id}]`);if(!b)return;const d=b.querySelector('.dot');if(d)d.remove();if(n)b.insertAdjacentHTML('afterbegin',`<em class="dot">${n}</em>`)}
+async function homeBadges(){
+  try{const j=await api('home');courseNew=j.courseNew||0;fbNew=j.fbPending||0;setDot('course',courseNew);if(S.role==='hr')setDot('fb',fbNew);drawNotice()}catch(_){}
+  setTimeout(prefetch,300);
+}
+async function prefetch(){
+  const who=S.name;
+  const run=async(fn)=>{if(S.name!==who)return;try{await fn()}catch(_){}};
+  await run(async()=>{if(!CR.list.length){const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount}});
+  await run(async()=>{if(!MEMO.me&&(['staff','edu'].includes(S.role)||S.mode==='apply')){MEMO.me=await api('hr.me')}});
+  await run(async()=>{if(S.role==='hr'&&!MEMO.emps){MEMO.emps=(await api('hr.empList')).list}});
+}
 async function fbBadge(){
   if(S.role!=='hr')return;
   try{fbNew=(await api('fb.count')).pending||0;const b=document.querySelector('.tile[data-go=fb]');if(b){const d=b.querySelector('.dot');if(d)d.remove();if(fbNew)b.insertAdjacentHTML('afterbegin',`<em class="dot">${fbNew}</em>`)}}catch(_){}
