@@ -121,6 +121,9 @@ details.hist{margin-top:12px}details.hist summary{cursor:pointer;font-weight:600
 .sub{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--bg)}
 table.kv{font-size:14px;border-collapse:collapse}table.kv th{color:var(--mute);font-weight:500;text-align:left;padding:2px 12px 2px 0;white-space:nowrap;vertical-align:top}table.kv td{padding:2px 0}
 .item.hire .acts input{flex:1 1 140px}
+.profile{grid-column:1/-1}.phead{display:flex;gap:14px;align-items:center}
+.avatar{flex:none;width:56px;height:56px;border-radius:99px;background:var(--dark);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+@media(max-width:600px){.profile .bigs{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .mg{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}.mg select{padding:10px 6px}
 .accst{min-height:44px;display:flex;align-items:center;font-size:15px}
 .tabs button .dot{display:inline-block;margin-left:6px;min-width:18px;height:18px;border-radius:99px;background:#e5484d;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px}
@@ -404,10 +407,21 @@ $('#fields').addEventListener('input',e=>{
 });
 
 /* ===== 讀取與顯示 ===== */
+const MEMO={};   // 速度優化：先顯示上次的資料，背景再更新
 async function load(month){
-  $('#lerr').textContent='';const id=tab;
+  $('#lerr').textContent='';const id=tab,m=month||$('#month').value||'',key='L:'+tab+':'+T().review+':'+m;
+  const apply=j=>{
+    rows=j.rows||[];
+    if(T().review){
+      $('#month').innerHTML=j.months.length?j.months.map(m=>`<option value="${esc(m)}">${esc(m.replace('-',' 年 '))} 月</option>`).join(''):'<option value="">尚無紀錄</option>';
+      $('#month').value=j.month||'';
+    }
+    render();
+  };
+  if(MEMO[key])apply(MEMO[key]);
   try{
-    const j=await api('list',{month:month||$('#month').value||''});
+    const j=await api('list',{month:m});
+    MEMO[key]=j;
     if(id!==tab)return;
     rows=j.rows||[];
     if(T().review){
@@ -665,7 +679,8 @@ async function renderLeaveApply(box){
   box.className='hrgrid';
   box.innerHTML='<section class="card"><div class="empty">載入中…</div></section>';
   let me;
-  try{me=await api('hr.me')}catch(err){box.innerHTML=`<section class="card"><div class="msg err">${esc(err.message)}</div></section>`;return}
+  const cached=!!MEMO.me;
+  try{me=MEMO.me||await api('hr.me');MEMO.me=me}catch(err){box.innerHTML=`<section class="card"><div class="msg err">${esc(err.message)}</div></section>`;return}
   if(T().kind!=='leaveApply')return;
   if(me.noEmp){box.className='hrone';box.innerHTML=`<section class="card"><h2>請假</h2><p>「員工資料」裡找不到「${esc(S.name)}」。</p><p class="hint">請聯絡人事，確認員工資料裡的姓名和你登入的名字一模一樣。</p></section>`;return}
   HR.me=me;let lvFile=null,confirmW=null;
@@ -719,8 +734,9 @@ async function renderLeaveApply(box){
     const rs=me.records||[];
     $('#lv_list').innerHTML=rs.length?rs.map(r=>leaveItem(r,r.status==='待審核'?`<button type="button" class="no" data-w="${esc(r.id)}">${confirmW===r.id?'確定撤回？':'撤回申請'}</button>`:'')).join(''):'<div class="empty">還沒有請假紀錄</div>';
   }
-  async function reload(){try{me=await api('hr.me');HR.me=me;$('#lv_annual').innerHTML=annualHTML(me.annual);$('#lv_others').innerHTML=othersHTML(me.others);drawList();refresh()}catch(err){hrMsg('#lv_err',err.message,'err')}}
+  async function reload(){try{me=await api('hr.me');HR.me=me;MEMO.me=me;$('#lv_annual').innerHTML=annualHTML(me.annual);$('#lv_others').innerHTML=othersHTML(me.others);drawList();refresh()}catch(err){hrMsg('#lv_err',err.message,'err')}}
   refresh();drawList();
+  if(cached)reload();
   ['lv_type','lv_s','lv_e','lv_h'].forEach(id=>$('#'+id).addEventListener('input',()=>{if(id==='lv_s'&&$('#lv_e').value<$('#lv_s').value)$('#lv_e').value=$('#lv_s').value;refresh()}));
   $('#lv_file').addEventListener('change',e=>{lvFile=e.target.files[0]||null;$('#lv_ft').textContent=lvFile?'已選擇：'+lvFile.name:'點這裡選擇檔案';$('#lv_drop').classList.toggle('has',!!lvFile)});
   $('#lv_list').addEventListener('click',async e=>{
@@ -758,15 +774,21 @@ async function renderLeaveReview(box){
     <div class="sum" id="lr_sum"></div><div class="chips" id="lr_chips"></div><div class="msg err" id="lr_err"></div>
     <div id="lr_list"><div class="empty">載入中…</div></div></section>`;
   let confirmC=null;
+  function applyLR(j){
+    HR.lr={rows:j.rows,month:j.month,filter:(HR.lr&&HR.lr.month===j.month&&HR.lr.filter)||'全部',pending:j.pending};
+    $('#lr_m').innerHTML=`<option value="pending">待審核（全部月份）${j.pending} 筆</option>`+j.months.map(m=>`<option value="${esc(m)}">${esc(m.replace('-',' 年 '))} 月</option>`).join('');
+    $('#lr_m').value=j.month||'pending';
+    draw();
+  }
   async function load(month){
     hrMsg('#lr_err','');
     try{
+      const k='LR:'+(month||'');
+      if(MEMO[k])applyLR(MEMO[k]);
       const j=await api('hr.leaveList',{data:{month:month||''}});
-      if(T().kind!=='leaveReview')return;
-      HR.lr={rows:j.rows,month:j.month,filter:'全部',pending:j.pending};
-      $('#lr_m').innerHTML=`<option value="pending">待審核（全部月份）${j.pending} 筆</option>`+j.months.map(m=>`<option value="${esc(m)}">${esc(m.replace('-',' 年 '))} 月</option>`).join('');
-      $('#lr_m').value=j.month||'pending';
-      draw();
+      MEMO[k]=j;
+      if(T().kind!=='leaveReview'||!$('#lr_m'))return;
+      applyLR(j);
     }catch(err){hrMsg('#lr_err','讀取失敗：'+err.message,'err');$('#lr_list').innerHTML=''}
   }
   function vis(){
@@ -850,9 +872,11 @@ async function renderEmpList(box){
       return `<tr data-id="${esc(e.nationalId)}" tabindex="0"><td><b>${esc(e.name)}</b>${e.nickname?' <span class="meta">'+esc(e.nickname)+'</span>':''}</td><td>${esc(e.branch)}</td><td>${esc(e.position)}</td><td>${esc(e.hireDate)}</td>
       <td class="r">${lv.remaining!=null?esc(dd(lv.remaining)):lv.error?'<span class="tag t-已退回">到職日有誤</span>':'<span class="meta">未滿半年</span>'}</td><td${warn?' class="warnc"':''}>${esc(lv.expire||'')}</td><td>${esc(e.status)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">沒有符合的員工</div>';
   }
-  try{HR.emps=(await api('hr.empList')).list;HR.names=null}catch(err){hrMsg('#em_msg',err.message,'err');$('#em_list').innerHTML='';return}
+  const cached=!!MEMO.emps;
+  try{HR.emps=MEMO.emps||(await api('hr.empList')).list;MEMO.emps=HR.emps;HR.names=null}catch(err){hrMsg('#em_msg',err.message,'err');$('#em_list').innerHTML='';return}
   if(T().kind!=='emp')return;
   fillBranches();draw();
+  if(cached)api('hr.empList').then(j=>{MEMO.emps=HR.emps=j.list;if(T().kind==='emp'&&$('#em_list'))draw()}).catch(()=>{});
   $('#em_q').addEventListener('input',draw);$('#em_st').addEventListener('change',draw);
   $('#em_list').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)renderEmpDetail(box,tr.dataset.id)});
   $('#em_list').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-id]');if(tr&&e.key==='Enter')renderEmpDetail(box,tr.dataset.id)});
@@ -871,9 +895,23 @@ async function renderEmpDetail(box,id){
   let d={employee:{employeeType:'正職'},records:[],others:[],annual:null};
   if(id){try{d=await api('hr.empDetail',{data:{nationalId:id}})}catch(err){box.innerHTML=`<section class="card"><div class="msg err">${esc(err.message)}</div></section>`;return}}
   if(T().kind!=='emp')return;
-  box.innerHTML=`<form class="card" id="ef" novalidate>
+  const E=d.employee||{},A=d.annual;
+  const tenure=(()=>{const h=new Date(E.hireDate),e=E.resignDate?new Date(E.resignDate):new Date();if(isNaN(h))return '';let m=(e.getFullYear()-h.getFullYear())*12+e.getMonth()-h.getMonth();if(e.getDate()<h.getDate())m--;m=Math.max(0,m);return (m>=12?Math.floor(m/12)+' 年 ':'')+(m%12)+' 個月'})();
+  const summary=id?`<section class="card profile">
       <button type="button" class="back" id="ef_back">← 回員工列表</button>
-      <h2>${id?esc(d.employee.name)+' <span class="tag">'+esc(d.status)+'</span>':'新增員工'}</h2>
+      <div class="phead"><div class="avatar">${esc(String(E.nickname||E.name||'?').slice(0,1))}</div>
+        <div style="flex:1;min-width:0"><h2 style="margin:0">${esc(E.name)}${E.nickname?' <span class="meta" style="font-size:15px">'+esc(E.nickname)+'</span>':''} <span class="tag ${d.status==='離職'?'t-已退回':''}">${esc(d.status)}</span></h2>
+        <div class="meta" style="margin-top:4px">${esc(E.branch||'未填店點')} · ${esc(E.position||'未填職位')} · ${esc(E.employeeType||'')} · 到職 ${esc(E.hireDate)}${E.resignDate?' · 離職 '+esc(E.resignDate):''}</div></div></div>
+      <div class="bigs" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px">
+        <div><b class="num" style="font-size:20px">${esc(tenure)}</b><span>年資</span></div>
+        <div><b class="num">${A&&A.eligible?esc(dd(A.current.remaining).replace(' 天','')):'—'}</b><span>特休剩餘（天）</span></div>
+        <div><b class="num" style="font-size:20px">${A&&A.eligible?esc(A.current.periodEnd):(A&&A.nextEligibleDate?esc(A.nextEligibleDate)+' 起':'—')}</b><span>${A&&A.eligible?'特休到期日':'可請特休'}</span></div>
+        <div><b class="num" style="font-size:20px">${esc(d.account?d.account.role:'—')}</b><span>登入身分</span></div></div>
+      <table class="kv" style="margin-top:12px">${[['個人手機',E.mobilePhone],['LINE ID',E.lineId],['Email',E.email],['緊急聯絡人',[E.emergencyContact,E.emergencyRelation,E.emergencyPhone].filter(Boolean).join(' · ')],['銀行帳號',E.account]].filter(r=>r[1]).map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(String(r[1]).replace(/^'/,''))}</td></tr>`).join('')}</table>
+    </section>`:'';
+  box.innerHTML=summary+`<form class="card" id="ef" novalidate>
+      ${id?'':'<button type="button" class="back" id="ef_back">← 回員工列表</button>'}
+      <h2>${id?'編輯資料':'新增員工'}</h2>
       ${empFormHTML('e',d.employee,true)}
       <div class="sec">登入帳號</div>
       <div class="g2"><div class="fl"><label for="e_role">登入身分</label><select id="e_role">${(d.roles||['夥伴','主管','行政','人事','教育']).map(r=>`<option${(d.account?d.account.role:'夥伴')===r?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
@@ -882,14 +920,38 @@ async function renderEmpDetail(box,id){
       <div class="hint">填了離職日期，這個人就不能再登入；清掉離職日期就恢復。改姓名時，帳號會跟著改。</div>
       <button class="pri" type="submit" id="ef_b">${id?'儲存變更':'新增員工'}</button><div class="msg" id="ef_m"></div>
     </form>
-    <section class="card">${id?`<h2>特休</h2>${annualHTML(d.annual)}<h3 class="h3">其他假別</h3>${othersHTML(d.others)}<h3 class="h3">請假紀錄</h3>${(d.records||[]).length?d.records.map(r=>leaveItem(r,'')).join(''):'<div class="empty">沒有請假紀錄</div>'}`:'<h2>說明</h2><p class="hint">填好後按「新增員工」。特休會依到職日自動計算。</p><p class="hint">儲存後會自動在「帳號」分頁建立登入帳號，這位同事用自己的名字登入、第一次設定密碼。</p>'}</section>`;
+    <section class="card">${id?`<h2>特休</h2>${annualHTML(d.annual)}<h3 class="h3">其他假別</h3>${othersHTML(d.others)}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:20px"><h3 class="h3" style="margin:0">請假紀錄</h3><button type="button" id="ed_add">＋ 手動補登</button></div>
+      <form class="sub" id="ed_mf" hidden style="margin-top:10px"><div class="hint" style="margin-bottom:6px">直接記為「已核准」，會算進已用天數（用來補登沒在系統申請、但已經休掉的假）。</div>
+        <div class="g2"><div class="fl"><label for="ed_t">假別</label><select id="ed_t">${['特休','事假','病假','生理假','喪假'].map(t=>`<option>${t}</option>`).join('')}</select></div>
+        <div class="fl"><label for="ed_h">小時數 <small>選填，事假／病假限同一天</small></label><input id="ed_h" type="number" min="0" max="23" step="0.5"></div>
+        <div class="fl"><label for="ed_s">開始日期</label><input id="ed_s" type="date" value="${today()}"></div>
+        <div class="fl"><label for="ed_e">結束日期</label><input id="ed_e" type="date" value="${today()}"></div>
+        <div class="fl full"><label for="ed_n">備註 <small>選填</small></label><input id="ed_n" maxlength="200"></div></div>
+        <button class="pri" type="submit" id="ed_b">補登</button></form>
+      <div class="msg" id="ed_m"></div>
+      <div id="ed_recs">${(d.records||[]).length?d.records.map(r=>leaveItem(r,r.status==='已核准'?`<input placeholder="銷假原因（選填）" data-cn="${esc(r.id)}"><button type="button" class="done" data-c="${esc(r.id)}">銷假</button>`:'')).join(''):'<div class="empty">沒有請假紀錄</div>'}</div>`:'<h2>說明</h2><p class="hint">填好後按「新增員工」。特休會依到職日自動計算。</p><p class="hint">儲存後會自動在「帳號」分頁建立登入帳號，這位同事用自己的名字登入、第一次設定密碼。</p>'}</section>`;
   $('#ef_back').addEventListener('click',()=>renderEmpList(box));
+  if(id){
+    $('#ed_add').addEventListener('click',()=>{const f=$('#ed_mf');f.hidden=!f.hidden});
+    $('#ed_mf').addEventListener('submit',async e=>{
+      e.preventDefault();const b=$('#ed_b');busy(b,true);
+      try{const j=await api('hr.manual',{data:{nationalId:E.nationalId,leaveType:$('#ed_t').value,startDate:$('#ed_s').value,endDate:$('#ed_e').value,hours:+$('#ed_h').value||0,note:$('#ed_n').value.trim()}});
+        hrMsg('#ed_m','已補登 '+dd(j.days),'ok');delete MEMO.emps;setTimeout(()=>renderEmpDetail(box,id),600)}catch(err){hrMsg('#ed_m',err.message,'err');busy(b,false)}
+    });
+    $('#ed_recs').addEventListener('click',async e=>{
+      const b=e.target.closest('button[data-c]');if(!b)return;
+      if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='確定銷假？';return}
+      const inp=document.querySelector(`[data-cn="${CSS.escape(b.dataset.c)}"]`);busy(b,true);
+      try{await api('hr.cancel',{data:{id:b.dataset.c,reason:inp?inp.value.trim():''}});hrMsg('#ed_m','已銷假，天數已歸還','ok');delete MEMO.emps;setTimeout(()=>renderEmpDetail(box,id),600)}catch(err){hrMsg('#ed_m',err.message,'err');busy(b,false)}
+    });
+  }
   if($('#ef_reset'))$('#ef_reset').addEventListener('click',async e=>{const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定重設？';return}busy(b,true);try{await api('hr.resetPw',{data:{name:d.employee.name}});hrMsg('#ef_m','已重設密碼，請他用名字登入後重新設定','ok');b.remove()}catch(err){hrMsg('#ef_m',err.message,'err');busy(b,false)}});
   $('#ef').addEventListener('submit',async e=>{
     e.preventDefault();const b=$('#ef_b');
     let emp;try{emp=collectEmp('e',true)}catch(err){hrMsg('#ef_m',err.message,'err');return}
     busy(b,true,'儲存中…');
-    try{const j=await api('hr.empSave',{data:{originalNationalId:id||'',employee:emp,role:$('#e_role').value}});hrMsg('#ef_m','已儲存','ok');HR.names=null;setTimeout(()=>renderEmpDetail(box,j.nationalId),500)}
+    try{const j=await api('hr.empSave',{data:{originalNationalId:id||'',employee:emp,role:$('#e_role').value}});hrMsg('#ef_m','已儲存','ok');HR.names=null;delete MEMO.emps;setTimeout(()=>renderEmpDetail(box,j.nationalId),500)}
     catch(err){hrMsg('#ef_m',err.message,'err')}finally{busy(b,false)}
   });
 }
@@ -919,7 +981,7 @@ async function renderHire(box){
     const patch={};const sal=document.querySelector(`[data-sal="${CSS.escape(id)}"]`),ins=document.querySelector(`[data-ins="${CSS.escape(id)}"]`);
     if(sal&&sal.value)patch.salary=sal.value;if(ins&&ins.value)patch.insuranceDate=ins.value;
     const rs=document.querySelector(`[data-role="${CSS.escape(id)}"]`);
-    try{await api('hr.hireDecide',{data:{id,decision:a,patch,role:rs?rs.value:'夥伴'}});list=list.filter(h=>h.submissionId!==id);hrMsg('#hi_m',a==='approve'?'已建立員工資料和登入帳號，請通知他用自己的名字登入':'已忽略','ok');HR.names=null;draw()}
+    try{await api('hr.hireDecide',{data:{id,decision:a,patch,role:rs?rs.value:'夥伴'}});list=list.filter(h=>h.submissionId!==id);delete MEMO.emps;hrMsg('#hi_m',a==='approve'?'已建立員工資料和登入帳號，請通知他用自己的名字登入':'已忽略','ok');HR.names=null;draw()}
     catch(err){hrMsg('#hi_m',err.message,'err');busy(b,false)}
   });
 }
@@ -960,7 +1022,8 @@ async function renderCourses(box){
   const tb=document.querySelector('#tabs button[data-t=course]');if(tb)tb.textContent='課程';
   box.innerHTML=`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">內部課程</h2><button type="button" class="ok" id="cr_new" hidden>＋ 開設新課程</button></div>
     <div class="chips" id="cr_chips"></div><div class="msg" id="cr_m"></div><div class="clist" id="cr_list"><div class="empty">載入中…</div></div></section>`;
-  try{const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount}catch(err){hrMsg('#cr_m',err.message,'err');$('#cr_list').innerHTML='';return}
+  const cached=CR.list.length>0;
+  if(!cached){try{const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount}catch(err){hrMsg('#cr_m',err.message,'err');$('#cr_list').innerHTML='';return}}
   if(T().kind!=='course')return;
   $('#cr_new').hidden=!CR.canCreate;
   let confirmQ=null;
@@ -988,6 +1051,7 @@ async function renderCourses(box){
   }
   async function reload(){try{const j=await api('course.list');CR.list=j.list;draw()}catch(err){hrMsg('#cr_m',err.message,'err')}}
   draw();
+  if(cached)reload();
   $('#cr_chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){CR.filter=b.dataset.f;draw()}});
   $('#cr_new').addEventListener('click',()=>renderCourseForm(box,null));
   $('#cr_list').addEventListener('click',async e=>{
