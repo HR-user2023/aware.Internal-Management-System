@@ -1102,6 +1102,7 @@ function renderCourseForm(box,c){
     <div style="display:flex;gap:10px;margin-top:16px">${!c||c.state==='草稿'?'<button type="button" id="cf_draft" style="flex:1">儲存草稿</button><button type="button" class="ok" id="cf_pub" style="flex:1">發布課程</button>':'<button type="button" class="ok" id="cf_save" style="flex:1">儲存變更</button>'}</div>
     ${c&&c.state==='開放報名'?'<button type="button" class="no" id="cf_close" style="width:100%;margin-top:10px">提早截止報名</button>':''}
     ${c&&c.state!=='已取消'&&c.state!=='已結束'?'<button type="button" class="no" id="cf_cancel" style="width:100%;margin-top:10px">取消這堂課</button>':''}
+    ${c?`<button type="button" class="no" id="cf_del" style="width:100%;margin-top:10px">刪除這堂課</button><p class="hint" style="margin-top:6px">刪除後，課程和報名、出席紀錄會一起清掉，無法復原。${c.state!=='草稿'&&c.state!=='已取消'?'想通知已報名的人，請先按「取消這堂課」。':''}</p>`:''}
   </section>`;
   let tt=v.teacherType;
   const syncT=()=>{$('#cf_tmailBox').hidden=tt==='內部同事';$('#cf_thint').textContent=tt==='內部同事'?'內部講師用自己的帳號登入，就能在「課程」看到這堂課的名單和點出席（名字要和帳號一樣）。':'';document.querySelectorAll('[data-tt]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tt===tt)))};
@@ -1124,6 +1125,7 @@ function renderCourseForm(box,c){
   if($('#cf_pub'))$('#cf_pub').addEventListener('click',e=>save(true,e.target));
   if($('#cf_save'))$('#cf_save').addEventListener('click',e=>save(false,e.target));
   const setSt=(id,st,label)=>{const b=$(id);if(!b)return;b.addEventListener('click',async()=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定'+label+'？';return}busy(b,true);try{await api('course.setState',{data:{id:c.id,state:st}});renderCourses(box)}catch(err){hrMsg('#cf_m',err.message,'err');busy(b,false)}})};
+  if($('#cf_del'))$('#cf_del').addEventListener('click',async e=>{const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定刪除？無法復原';return}busy(b,true);try{await api('course.delete',{data:{id:c.id}});CR.list=CR.list.filter(x=>x.id!==c.id);renderCourses(box)}catch(err){hrMsg('#cf_m',err.message,'err');busy(b,false)}});
   setSt('#cf_close','已截止','截止報名');setSt('#cf_cancel','已取消','取消這堂課');
   {api('hr.empNames').then(j=>{let dl=document.getElementById('staffNames');if(!dl){dl=document.createElement('datalist');dl.id='staffNames';document.body.appendChild(dl)}dl.innerHTML=(j.list||[]).filter(n=>n.status==='在職').map(n=>`<option>${esc(n.name)}</option>`).join('');$('#cf_teacher')&&$('#cf_teacher').setAttribute('list','staffNames')}).catch(()=>{})}
 }
