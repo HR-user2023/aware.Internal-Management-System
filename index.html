@@ -175,6 +175,14 @@ details.sumd table{margin-bottom:8px}
   .tb.click td[data-l]::before{content:attr(data-l) '：'}
   .tb.click td:empty{display:none}
 }
+/* ===== 意見箱 ===== */
+.lock{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6}
+.lock svg{flex:none;width:22px;height:22px;margin-top:2px;fill:none;stroke:var(--dark);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fbcode{margin:16px 0 12px;padding:18px;border-radius:14px;background:var(--dark);color:#fff;text-align:center;font-size:30px;font-weight:700;letter-spacing:.14em;user-select:all}
+.fbitem{border-top:1px solid var(--line);padding:14px 0}
+.fbitem:first-child{border-top:0}
+.fbtext{margin:8px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.fbreply{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px}
 /* ===== 首頁圖示選單 ===== */
 .crumb{display:flex;align-items:center;gap:10px;margin-top:16px}
 .crumb button{min-height:36px;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:99px;padding:0 14px;font-size:14px}
@@ -329,6 +337,7 @@ function tabList(){
   const t=all.map(k=>({id:k,form:k,kind:'form',review:rv,label:FORMS[k].name}));
   t.push({id:'leave',form:'',kind:rv?'leaveReview':'leaveApply',review:rv,label:'請假'});
   t.push({id:'course',form:'',kind:'course',review:rv,label:'課程'});
+  t.push({id:'fb',form:'',kind:rv&&S.role==='hr'?'fbInbox':'fbWrite',review:rv,label:'意見箱'});
   if(rv&&S.role==='hr')t.push({id:'emp',form:'',kind:'emp',review:true,label:'員工資料'},{id:'hire',form:'',kind:'hire',review:true,label:'新進審核'});
   return t;
 }
@@ -388,7 +397,7 @@ function start(){
   const want=(location.hash||'').slice(1);   // 從信件連結進來：#course 直接開課程、#leave 直接開請假
   if(want&&tabList().some(t=>t.id===want)){history.replaceState(null,'',location.pathname+location.search);switchTab(want)}
   else goHome();
-  courseBadge();
+  courseBadge();fbBadge();
 }
 $('#toList').addEventListener('click',()=>$('#listCard').scrollIntoView({behavior:'smooth',block:'start'}));
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.t!==tab)switchTab(b.dataset.t)});
@@ -400,16 +409,18 @@ const ICON={
   model:'<circle cx="6" cy="7" r="2.8"/><circle cx="6" cy="17" r="2.8"/><path d="M8.3 8.6 20 18.5M8.3 15.4 20 5.5"/>',
   buy:'<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
   leave:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
-  course:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5M8 7.5h8"/>',
+  course:'<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11.2v4.3c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.3M21.5 9v5"/>',
   emp:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20c0-2.7-1.5-4.8-3.6-5.7"/>',
+  fb:'<path d="M4 4.5h16v11.5H10l-6 4.5z"/><path d="M8 8.5h8M8 12h5"/>',
   hire:'<circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-3.6 3-6 7-6s7 2.4 7 6M19 8v6M16 11h6"/>'};
-const SUB_APPLY={claim:'報帳、請款',advance:'預支薪資',model:'模特耗材登記',buy:'員工購物',leave:'請假、看特休',course:'內部課程報名'};
-const SUB_REVIEW={claim:'審核、放行',advance:'審核、放行',model:'審核',buy:'叫貨、領料',leave:'請假審核',course:'課程與報名',emp:'資料、特休、銷假',hire:'新人資料審核'};
-let courseNew=0;
+const SUB_APPLY={claim:'報帳、請款',advance:'預支薪資',model:'模特耗材登記',buy:'員工購物',leave:'請假、看特休',course:'內部課程報名',fb:'匿名說出想法'};
+const SUB_REVIEW={claim:'審核、放行',advance:'審核、放行',model:'審核',buy:'叫貨、領料',leave:'請假審核',course:'課程與報名',emp:'資料、特休、銷假',hire:'新人資料審核',fb:'匿名意見與回覆'};
+let courseNew=0,fbNew=0;
 function drawNotice(){const n=$('#homeNotice');if(!n)return;n.innerHTML=courseNew?`<button type="button" class="notice" data-go="course"><em></em><b>有 ${courseNew} 堂新課程開放報名</b><span>去看看 →</span></button>`:''}
 function tileHTML(t){
-  const sub=(t.review?SUB_REVIEW:SUB_APPLY)[t.id]||'';
-  const dot=t.id==='course'&&courseNew?`<em class="dot">${courseNew}</em>`:'';
+  const sub=(t.id==='fb'?(t.kind==='fbInbox'?SUB_REVIEW:SUB_APPLY):(t.review?SUB_REVIEW:SUB_APPLY))[t.id]||'';
+  const n=t.id==='course'?courseNew:t.id==='fb'&&t.kind==='fbInbox'?fbNew:0;
+  const dot=n?`<em class="dot">${n}</em>`:'';
   return `<button type="button" class="tile" data-go="${t.id}">${dot}<i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t.id]||ICON.claim}</svg></i><span><b>${esc(t.label)}</b><small>${esc(sub)}</small></span></button>`;
 }
 function goHome(){
@@ -423,7 +434,7 @@ function goHome(){
   document.body.classList.add('is-home');
   $('#home').innerHTML=`<div id="homeNotice"></div>
     <section class="hsec"><h2>${rv?'審核與放行':'我要申請'}</h2><div class="tiles">${forms.map(tileHTML).join('')}</div></section>
-    <section class="hsec"><h2>請假與課程</h2><div class="tiles">${other.map(tileHTML).join('')}</div></section>
+    <section class="hsec"><h2>請假・課程・意見箱</h2><div class="tiles">${other.map(tileHTML).join('')}</div></section>
     ${hr.length?`<section class="hsec"><h2>人事</h2><div class="tiles">${hr.map(tileHTML).join('')}</div></section>`:''}
     <div class="hfoot">吾明內部申請系統｜有問題請洽人事</div>`;
   drawNotice();
@@ -779,6 +790,88 @@ function hrRender(kind){
   if(kind==='emp')return renderEmpList(box);
   if(kind==='hire')return renderHire(box);
   if(kind==='course')return renderCourses(box);
+  if(kind==='fbWrite')return renderFbWrite(box);
+  if(kind==='fbInbox')return renderFbInbox(box);
+}
+
+/* ---------- 匿名意見箱 ---------- */
+async function fbBadge(){
+  if(S.role!=='hr')return;
+  try{fbNew=(await api('fb.count')).pending||0;const b=document.querySelector('.tile[data-go=fb]');if(b){const d=b.querySelector('.dot');if(d)d.remove();if(fbNew)b.insertAdjacentHTML('afterbegin',`<em class="dot">${fbNew}</em>`)}}catch(_){}
+}
+function renderFbWrite(box){
+  box.className='hrgrid';
+  const writeHTML=`<h2>匿名意見箱</h2>
+    <div class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+      <div><b>真的不會知道是誰寫的</b><br>系統不記錄你的名字、帳號，也不記幾點送出（只記日期）。只有人事看得到內容。</div></div>
+    <div class="fl" style="margin-top:14px"><label for="fb_t">想說的話</label><textarea id="fb_t" maxlength="2000" rows="8" placeholder="任何建議、想法、遇到的問題都可以寫。&#10;小提醒：內容寫得太具體（例如提到自己的班表、只有你知道的事），別人可能猜得出是你。"></textarea>
+      <div class="hint" style="text-align:right" id="fb_n">0 / 2000</div></div>
+    <button class="pri" type="button" id="fb_b">匿名送出</button><div class="msg" id="fb_m"></div>`;
+  box.innerHTML=`<section class="card" id="fb_card">${writeHTML}</section>
+    <section class="card"><h2>用查詢碼看回覆</h2><div class="hint" style="margin-bottom:10px">送出後會拿到一組查詢碼，輸入就能看人事有沒有回覆。</div>
+      <div style="display:flex;gap:8px"><input id="fb_c" placeholder="例如 ABCD-EF23" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.08em"><button type="button" id="fb_cb" style="flex:none">查詢</button></div>
+      <div class="msg" id="fb_cm"></div><div id="fb_r"></div></section>`;
+  const bind=()=>{
+    $('#fb_t').addEventListener('input',e=>$('#fb_n').textContent=e.target.value.length+' / 2000');
+    $('#fb_b').addEventListener('click',async e=>{
+      const t=$('#fb_t').value.trim();if(t.length<5){hrMsg('#fb_m','內容至少寫 5 個字','err');return}
+      const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定送出？送出後不能修改';return}
+      busy(b,true,'送出中…');
+      try{const j=await api('fb.submit',{data:{text:t}});
+        $('#fb_card').innerHTML=`<h2>已送出，謝謝你！</h2><p style="margin:6px 0 0">人事會看到你的意見。這是你的<b>查詢碼</b>，之後用它看回覆：</p>
+          <div class="fbcode num" id="fb_code">${esc(j.code)}</div>
+          <button type="button" id="fb_copy" style="width:100%">複製查詢碼</button>
+          <div class="hint" style="margin-top:10px">請截圖或抄下來。<b>這組碼只會出現這一次</b>，系統也沒有記錄是你，弄丟就查不到了。</div>
+          <button type="button" class="pri" id="fb_again">再寫一則</button>`;
+        $('#fb_copy').addEventListener('click',async ev=>{try{await navigator.clipboard.writeText(j.code);ev.target.textContent='已複製 ✓'}catch(_){ev.target.textContent='請長按查詢碼複製'}});
+        $('#fb_again').addEventListener('click',()=>{$('#fb_card').innerHTML=writeHTML;bind()});
+      }catch(err){hrMsg('#fb_m',err.message,'err');busy(b,false);b.dataset.c='';b.textContent='匿名送出'}
+    });
+  };
+  bind();
+  const check=async()=>{
+    const c=$('#fb_c').value.trim();if(!c){hrMsg('#fb_cm','請輸入查詢碼','err');return}
+    const b=$('#fb_cb');busy(b,true,'…');hrMsg('#fb_cm','');$('#fb_r').innerHTML='';
+    try{const it=(await api('fb.check',{data:{code:c}})).item;
+      $('#fb_r').innerHTML=`<div class="fbitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.date)} 送出</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
+        <div class="fbtext">${esc(it.text)}</div>
+        ${it.reply?`<div class="fbreply"><b>人事回覆</b>${it.replyDate?' <span class="meta">'+esc(it.replyDate)+'</span>':''}<div style="margin-top:4px;white-space:pre-wrap">${esc(it.reply)}</div></div>`:'<div class="hint">人事還沒有回覆，晚點再來看看。</div>'}</div>`;
+    }catch(err){hrMsg('#fb_cm',err.message,'err')}
+    busy(b,false);
+  };
+  $('#fb_cb').addEventListener('click',check);
+  $('#fb_c').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+}
+const fbTag=s=>({'未處理':'t-待審核','處理中':'t-已叫貨','已處理':'t-已放行'}[s]||'');
+async function renderFbInbox(box){
+  box.className='hrone';
+  box.innerHTML=`<section class="card"><h2>匿名意見箱</h2>
+    <div class="hint" style="margin-bottom:12px">這裡的意見都是匿名的，系統沒有記錄是誰寫的。回覆後，投稿人可以用自己的查詢碼看到。</div>
+    <div class="chips" id="fb_chips"></div><div class="msg" id="fb_lm"></div><div id="fb_list"><div class="empty">載入中…</div></div></section>`;
+  let list=[],flt='未處理';
+  const draw=()=>{
+    const cnt=s=>s==='全部'?list.length:list.filter(x=>x.status===s).length;
+    $('#fb_chips').innerHTML=['未處理','處理中','已處理','全部'].map(s=>`<button type="button" data-f="${s}" aria-pressed="${s===flt}">${s} ${cnt(s)}</button>`).join('');
+    const l=flt==='全部'?list:list.filter(x=>x.status===flt);
+    $('#fb_list').innerHTML=l.length?l.map(it=>`<div class="fbitem" data-id="${esc(it.id)}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.id)} · ${esc(it.date)}</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
+      <div class="fbtext">${esc(it.text)}</div>
+      <div class="fl"><label>回覆 <small>選填，投稿人用查詢碼看得到</small></label><textarea data-r rows="3" maxlength="2000">${esc(it.reply)}</textarea></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><select data-s style="flex:1">${['未處理','處理中','已處理'].map(s=>`<option${s===it.status?' selected':''}>${s}</option>`).join('')}</select><button type="button" class="ok" data-save style="flex:1">儲存</button></div>
+    </div>`).join(''):`<div class="empty">${flt==='未處理'?'目前沒有未處理的意見 🎉':'沒有意見'}</div>`;
+  };
+  try{const j=await api('fb.list');list=j.list}catch(err){hrMsg('#fb_lm',err.message,'err');$('#fb_list').innerHTML='';return}
+  if(T().kind!=='fbInbox')return;
+  if(!list.some(x=>x.status==='未處理'))flt='全部';
+  draw();
+  $('#fb_chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;draw()}});
+  $('#fb_list').addEventListener('click',async e=>{
+    const b=e.target.closest('[data-save]');if(!b)return;
+    const card=b.closest('.fbitem'),id=card.dataset.id;busy(b,true,'儲存中…');
+    try{const j=await api('fb.reply',{data:{id,reply:card.querySelector('[data-r]').value,status:card.querySelector('[data-s]').value}});
+      list=list.map(x=>x.id===id?j.item:x);fbNew=list.filter(x=>x.status==='未處理').length;hrMsg('#fb_lm','已儲存 '+id,'ok');draw()}
+    catch(err){hrMsg('#fb_lm',err.message,'err');busy(b,false)}
+  });
 }
 
 /* ---------- 夥伴：請假 ---------- */
