@@ -265,7 +265,7 @@ $('#logout').addEventListener('click',async()=>{try{await api('logout')}catch(_)
 function start(){
   $('#loginBox').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;$('#stats').hidden=false;$('#tabs').hidden=false;
   const apply=S.role==='staff'||S.mode==='apply';
-  const r=apply?'選擇要申請的項目。':{supervisor:'在這裡審核大家的申請。',admin:'主管核准後，在這裡放行、撥款和登記。'}[S.role]||'';
+  const r=apply?'選擇要申請的項目。':{supervisor:'在這裡審核大家的申請。',admin:'在這裡放行和處理員購。',hr:'所有審核、放行功能都可以使用。'}[S.role]||'';
   $('#mode').hidden=S.role==='staff';$('#mode').textContent=apply?'切換到審核':'我要申請';
   $('#hello').textContent=S.name+'，你好！'+r;
   $('#tabs').innerHTML=tabList().map(t=>`<button type="button" data-t="${t.id}">${esc(t.label)}</button>`).join('');
@@ -412,13 +412,14 @@ function actions(c){
     return (st===f.start||(f.short&&st===f.short))?`<button type="button" class="no" data-del="${id}">${confirmDel===c.id?'確定撤回？':'撤回申請'}</button>`:'';
   }
   let h='';
-  if(role===f.approver){
+  const hr=role==='hr';
+  if(role===f.approver||hr){
     if(st===f.start)h+=note+btn('approved',f.direct?'放行（已匯款）':(f.okBtn||'核准'),'ok')+(f.short?btn('short','缺貨','no'):'')+btn('rejected','退回','no');
     else if(f.short&&st===f.short)h+=note+btn('approved','到貨，'+(f.okBtn||'核准'),'ok')+btn('rejected','退回','no')+btn('pending','改回'+f.start);
     else if(st===OK(f)||st==='已退回'||(f.direct&&st===f.done))h+=btn('pending','改回'+f.start);
     if(f.short&&st===OK(f))h+=btn('short','缺貨','no');
   }
-  if(role==='admin'&&!f.direct&&f.done){
+  if((role==='admin'||hr)&&!f.direct&&f.done){
     if(st===OK(f))h+=btn('done',f.doneBtn||(f.done==='已放行'?'放行':'標記'+f.done),'ok');
     else if(st===f.done)h+=btn('undone','改回'+OK(f));
   }
