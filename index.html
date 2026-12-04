@@ -253,7 +253,7 @@ const valueOf=c=>F().unit==='days'?(+c.days||0):F().unit==='count'?1:(+c.amount|
 
 async function api(action,data){
   if(!window.API_URL||!/^https:\/\//.test(window.API_URL))throw new Error('還沒設定後台網址（config.js）');
-  const r=await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,token:S.token,name:S.name,form:S.role?T().form:'',mine:S.role?!T().review:true},data||{}))});
+  const r=await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,site:/^https:/.test(location.protocol)?location.origin+location.pathname:'',token:S.token,name:S.name,form:S.role?T().form:'',mine:S.role?!T().review:true},data||{}))});
   const j=await r.json();
   if(!j.ok){
     if(j.error==='請重新登入'&&S.token){try{localStorage.removeItem('appSession3')}catch(_){}S={};setTimeout(()=>location.reload(),1200)}
@@ -298,6 +298,8 @@ function start(){
   $('#mode').hidden=['staff','edu'].includes(S.role);$('#mode').textContent=apply?'切換到審核':'我要申請';
   $('#hello').textContent=S.name+'，你好！'+r;
   $('#tabs').innerHTML=tabList().map(t=>`<button type="button" data-t="${t.id}">${esc(t.label)}</button>`).join('');
+  const want=(location.hash||'').slice(1);   // 從信件連結進來：#course 直接開課程、#leave 直接開請假
+  if(want&&tabList().some(t=>t.id===want)){tab=want;history.replaceState(null,'',location.pathname+location.search)}
   switchTab(T().id);
   courseBadge();
 }
