@@ -183,6 +183,16 @@ details.sumd table{margin-bottom:8px}
 .fbitem:first-child{border-top:0}
 .fbtext{margin:8px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .tlink{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:32px;padding:0;font-weight:500}
+.tl{list-style:none;margin:8px 0 6px;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 12px 4px}
+.tl li::before{content:'';position:absolute;left:-25px;top:6px;width:12px;height:12px;border-radius:99px;background:#fff;border:2px solid var(--field)}
+.tl li.tl-hr::before{background:var(--dark);border-color:var(--dark)}
+.tl li.tl-me::before{background:#fff;border-color:var(--dark)}
+.tlh{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:14px}
+.tlt{margin-top:4px;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tl-me .tlt{background:#fff;border:1px solid var(--line)}
+.fbnew{background:var(--bg);border-radius:12px;padding:12px;margin-top:4px}
+details.fu{margin-top:8px}details.fu summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}
 .fbreply{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px}
 /* ===== 首頁圖示選單 ===== */
 .crumb{display:flex;align-items:center;gap:10px;margin-top:16px}
@@ -800,15 +810,24 @@ async function fbBadge(){
   if(S.role!=='hr')return;
   try{fbNew=(await api('fb.count')).pending||0;const b=document.querySelector('.tile[data-go=fb]');if(b){const d=b.querySelector('.dot');if(d)d.remove();if(fbNew)b.insertAdjacentHTML('afterbegin',`<em class="dot">${fbNew}</em>`)}}catch(_){}
 }
+const alertMsg=(b,t)=>{busy(b,false);b.insertAdjacentHTML('afterend',`<div class="msg err">${esc(t)}</div>`)};
 const fbKey=()=>'fbCodes:'+S.name;
 const fbSaved=()=>{try{return JSON.parse(localStorage.getItem(fbKey())||'[]')}catch(_){return []}};
 const fbSave=list=>{try{localStorage.setItem(fbKey(),JSON.stringify(list.slice(0,30)))}catch(_){}};
 const fbRemember=c=>{const l=fbSaved().filter(x=>x!==c);l.unshift(c);fbSave(l)};
-function fbItemHTML(it,mine){
-  return `<div class="fbitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.date)} 送出${mine?' · '+esc(it.code):''}</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
+function fbTimeline(logs,forHR){
+  return `<ol class="tl">${(logs||[]).map(l=>{
+    const who=l.by==='投稿人'?'投稿人':(l.by||(l.action==='收到意見'?'':'人事'));
+    const kind=l.action==='收到意見'?'in':l.by==='投稿人'?'me':'hr';
+    return `<li class="tl-${kind}"><div class="tlh"><b>${esc(l.action)}</b><span class="meta">${esc(l.date)}${l.time?' '+esc(l.time):''}${who&&l.action!=='收到意見'?' · '+esc(who):''}</span></div>${l.text?`<div class="tlt">${esc(l.text)}</div>`:''}</li>`}).join('')}</ol>`;
+}
+function fbItemHTML(it,code,mine){
+  return `<div class="fbitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.date)} 送出${mine?' · '+esc(code):''}</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
     <div class="fbtext">${esc(it.text)}</div>
-    ${it.reply?`<div class="fbreply"><b>人事回覆</b>${it.replyDate?' <span class="meta">'+esc(it.replyDate)+'</span>':''}<div style="margin-top:4px;white-space:pre-wrap">${esc(it.reply)}</div></div>`:'<div class="hint">人事還沒有回覆，晚點再來看看。</div>'}
-    ${mine?`<button type="button" class="tlink" data-forget="${esc(it.code)}" style="margin-top:6px;font-size:13px">從這支手機移除</button>`:''}</div>`;
+    <div class="sec" style="margin-top:4px">處理紀錄</div>${fbTimeline(it.logs)}
+    ${(it.logs||[]).some(l=>l.by&&l.by!=='投稿人')?'':'<div class="hint">人事還沒有回覆，晚點再來看看。</div>'}
+    <details class="fu"><summary>補充說明（一樣匿名）</summary><textarea data-fu rows="3" maxlength="2000" placeholder="想補充的內容，或回答人事的問題"></textarea><button type="button" data-fusend="${esc(code)}" style="width:100%;margin-top:8px">送出補充</button></details>
+    ${mine?`<button type="button" class="tlink" data-forget="${esc(code)}" style="margin-top:6px;font-size:13px">從這支手機移除</button>`:''}</div>`;
 }
 function renderFbWrite(box){
   box.className='hrgrid';
@@ -829,7 +848,7 @@ function renderFbWrite(box){
     const codes=fbSaved();$('#fb_mineCard').hidden=!codes.length;if(!codes.length)return;
     $('#fb_mine').innerHTML='<div class="empty">載入中…</div>';
     try{const items=(await api('fb.checkMany',{data:{codes}})).items;
-      $('#fb_mine').innerHTML=items.map(it=>it.missing?`<div class="fbitem"><span class="meta">${esc(it.code)}：找不到這則（可能已被刪除）</span> <button type="button" class="tlink" data-forget="${esc(it.code)}" style="font-size:13px">移除</button></div>`:fbItemHTML(it,true)).join('');
+      $('#fb_mine').innerHTML=items.map(it=>it.missing?`<div class="fbitem"><span class="meta">${esc(it.code)}：找不到這則（可能已被刪除）</span> <button type="button" class="tlink" data-forget="${esc(it.code)}" style="font-size:13px">移除</button></div>`:fbItemHTML(it,it.code,true)).join('');
     }catch(err){$('#fb_mine').innerHTML=`<div class="msg err">${esc(err.message)}</div>`}
   }
   $('#fb_mineCard').addEventListener('click',e=>{const b=e.target.closest('[data-forget]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定移除？（移除後要用查詢碼才看得到）';return}fbSave(fbSaved().filter(x=>x!==b.dataset.forget));drawMine()});
@@ -856,14 +875,20 @@ function renderFbWrite(box){
     const b=$('#fb_cb');busy(b,true,'…');hrMsg('#fb_cm','');$('#fb_r').innerHTML='';
     try{const it=(await api('fb.check',{data:{code:c}})).item,raw=c.toUpperCase().replace(/[^A-Z0-9]/g,''),code=raw.length===8?raw.slice(0,4)+'-'+raw.slice(4):raw;
       const saved=fbSaved().includes(code);
-      $('#fb_r').innerHTML=(saved?'':`<button type="button" id="fb_keepThis" style="width:100%;margin-top:10px">記在這支手機上</button>`)+`<div class="fbitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.date)} 送出</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
-        <div class="fbtext">${esc(it.text)}</div>
-        ${it.reply?`<div class="fbreply"><b>人事回覆</b>${it.replyDate?' <span class="meta">'+esc(it.replyDate)+'</span>':''}<div style="margin-top:4px;white-space:pre-wrap">${esc(it.reply)}</div></div>`:'<div class="hint">人事還沒有回覆，晚點再來看看。</div>'}</div>`;
+      $('#fb_r').innerHTML=(saved?'':`<button type="button" id="fb_keepThis" style="width:100%;margin-top:10px">記在這支手機上</button>`)+fbItemHTML(it,code,false);
       if($('#fb_keepThis'))$('#fb_keepThis').addEventListener('click',ev=>{fbRemember(code);ev.target.remove();hrMsg('#fb_cm','已記在這支手機上','ok');drawMine()});
     }catch(err){hrMsg('#fb_cm',err.message,'err')}
     busy(b,false);
   };
   drawMine();
+  box.addEventListener('click',async e=>{        // 投稿人補充說明
+    const b=e.target.closest('[data-fusend]');if(!b)return;
+    const ta=b.parentElement.querySelector('[data-fu]'),t=ta.value.trim();if(t.length<2){ta.focus();return}
+    busy(b,true,'送出中…');
+    try{const it=(await api('fb.followup',{data:{code:b.dataset.fusend,text:t}})).item;const card=b.closest('.fbitem'),mine=!!card.querySelector('[data-forget]');
+      card.outerHTML=fbItemHTML(it,b.dataset.fusend,mine);}
+    catch(err){alertMsg(b,err.message)}
+  });
   $('#fb_cb').addEventListener('click',check);
   if($('#fb_toInbox'))$('#fb_toInbox').addEventListener('click',()=>renderFbInbox(box));
   $('#fb_c').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
@@ -871,8 +896,9 @@ function renderFbWrite(box){
 const fbTag=s=>({'未處理':'t-待審核','處理中':'t-已叫貨','已處理':'t-已放行'}[s]||'');
 async function renderFbInbox(box){
   box.className='hrone';
-  box.innerHTML=`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">匿名意見箱</h2><button type="button" id="fb_toWrite" style="flex:none">我也要寫</button></div>
-    <div class="hint" style="margin:8px 0 12px">這裡的意見都是匿名的，系統沒有記錄是誰寫的。回覆後，投稿人可以用自己的查詢碼看到。</div>
+  box.innerHTML=`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">匿名意見箱</h2>
+      <div style="display:flex;gap:8px"><button type="button" id="fb_dl">下載全部紀錄</button><button type="button" id="fb_toWrite">我也要寫</button></div></div>
+    <div class="hint" style="margin:8px 0 12px">這裡的意見都是匿名的，系統沒有記錄是誰寫的。每次回覆、改狀態都會留在「處理紀錄」，不能修改或刪除；投稿人用查詢碼看得到（處理人只顯示「人事」）。</div>
     <div class="chips" id="fb_chips"></div><div class="msg" id="fb_lm"></div><div id="fb_list"><div class="empty">載入中…</div></div></section>`;
   let list=[],flt='未處理';
   const draw=()=>{
@@ -882,11 +908,22 @@ async function renderFbInbox(box){
     $('#fb_list').innerHTML=l.length?l.map(it=>`<div class="fbitem" data-id="${esc(it.id)}">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="meta">${esc(it.id)} · ${esc(it.date)}</span><span class="tag ${fbTag(it.status)}">${esc(it.status)}</span></div>
       <div class="fbtext">${esc(it.text)}</div>
-      <div class="fl"><label>回覆 <small>選填，投稿人用查詢碼看得到</small></label><textarea data-r rows="3" maxlength="2000">${esc(it.reply)}</textarea></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><select data-s style="flex:1">${['未處理','處理中','已處理'].map(s=>`<option${s===it.status?' selected':''}>${s}</option>`).join('')}</select><button type="button" class="ok" data-save style="flex:1">儲存</button></div>
-    </div>`).join(''):`<div class="empty">${flt==='未處理'?'目前沒有未處理的意見 🎉':'沒有意見'}</div>`;
+      <div class="sec" style="margin-top:4px">處理紀錄</div>${fbTimeline(it.logs,true)}
+      <div class="fbnew"><div class="fl" style="margin:0"><label>新增回覆或處理說明 <small>投稿人看得到</small></label><textarea data-r rows="3" maxlength="2000" placeholder="例如：已轉給店長評估，下週回覆"></textarea></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><select data-s style="flex:1" aria-label="處理狀態">${['未處理','處理中','已處理'].map(s=>`<option${s===it.status?' selected':''}>${s}</option>`).join('')}</select><button type="button" class="ok" data-save style="flex:1">新增紀錄</button></div></div>
+    </div>`).join(''):`<div class="empty">${flt==='未處理'?'目前沒有未處理的意見':'沒有意見'}</div>`;
   };
   $('#fb_toWrite').addEventListener('click',()=>renderFbWrite(box));
+  $('#fb_dl').addEventListener('click',()=>{
+    if(!list.length){hrMsg('#fb_lm','還沒有任何意見','err');return}
+    const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
+    const rows=[['編號','投稿日期','意見內容','目前狀態','紀錄日期','時間','動作','紀錄內容','處理人']];
+    list.slice().reverse().forEach(it=>(it.logs.length?it.logs:[{}]).forEach(l=>rows.push([it.id,it.date,it.text,it.status,l.date,l.time,l.action,l.text,l.by==='投稿人'?'投稿人（匿名）':l.by])));
+    const csv='﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='意見箱紀錄_'+today()+'.csv';
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+    hrMsg('#fb_lm','已下載，可以用 Excel 或 Google 試算表打開','ok');
+  });
   try{const j=await api('fb.list');list=j.list}catch(err){hrMsg('#fb_lm','讀取失敗：'+err.message,'err');$('#fb_list').innerHTML='';return}
   if(tab!=='fb')return;
   if(!list.some(x=>x.status==='未處理'))flt='全部';
@@ -895,8 +932,8 @@ async function renderFbInbox(box){
   $('#fb_list').addEventListener('click',async e=>{
     const b=e.target.closest('[data-save]');if(!b)return;
     const card=b.closest('.fbitem'),id=card.dataset.id;busy(b,true,'儲存中…');
-    try{const j=await api('fb.reply',{data:{id,reply:card.querySelector('[data-r]').value,status:card.querySelector('[data-s]').value}});
-      list=list.map(x=>x.id===id?j.item:x);fbNew=list.filter(x=>x.status==='未處理').length;hrMsg('#fb_lm','已儲存 '+id,'ok');draw()}
+    try{const j=await api('fb.reply',{data:{id,note:card.querySelector('[data-r]').value,status:card.querySelector('[data-s]').value}});
+      list=list.map(x=>x.id===id?j.item:x);fbNew=list.filter(x=>x.status==='未處理').length;hrMsg('#fb_lm','已新增紀錄 '+id,'ok');draw()}
     catch(err){hrMsg('#fb_lm',err.message,'err');busy(b,false)}
   });
 }
