@@ -80,7 +80,7 @@ button:disabled{opacity:.55;cursor:wait}
 .chips button{min-height:36px;font-size:14px;font-weight:500;border-radius:99px}
 .chips button[aria-pressed=true]{background:var(--soft);border-color:var(--dark)}
 .tools select{flex:0 1 170px}.tools input{flex:1 1 180px}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-bottom:14px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 14px;margin-bottom:6px;align-items:start}
 .sum table{width:100%;border-collapse:collapse;font-size:14px}
 .sum caption{text-align:left;font-weight:600;padding-bottom:6px}
 .sum td{padding:6px 4px;border-top:1px solid var(--line)}
@@ -133,7 +133,71 @@ table.kv{font-size:14px;border-collapse:collapse}table.kv th{color:var(--mute);f
 .clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
 .att button{min-height:36px;min-width:44px;padding:0 10px;font-size:14px}.att button[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}.att button.ab[aria-pressed=true]{background:var(--r);border-color:var(--r)}
 .pay{min-height:32px;font-size:13px;border-radius:99px;padding:0 12px}.pay.paid{background:var(--bb);color:var(--b);border-color:var(--bb)}
-@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stats .stat:last-child{grid-column:1/-1}.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.fhead h2{margin-bottom:0}
+.jump{display:none;min-height:34px;font-size:13px;padding:0 12px;border-radius:99px}
+#form .fhead+.g2{margin-top:14px}
+.item h3 .sep{color:var(--mute);margin:0 6px;font-weight:400}
+.ir{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+details.sumd{border:1px solid var(--line);border-radius:10px;padding:0 12px;margin-bottom:8px}
+details.sumd summary{cursor:pointer;font-size:14px;font-weight:600;padding:10px 0}
+details.sumd table{margin-bottom:8px}
+/* ===== 手機版 ===== */
+@media(max-width:600px){
+  header{padding:14px 14px 50px}
+  h1{font-size:21px;line-height:1.25}
+  header p{font-size:13px;margin-top:3px}
+  .top{align-items:center}.top>div:last-child{display:flex;gap:6px;flex:none}
+  .top button{min-height:34px;padding:0 10px;font-size:13px}
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px;overflow:visible}
+  .tabs button{min-height:38px;padding:0 2px;font-size:14px;border-radius:10px}
+  .tabs button .dot{margin-left:3px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+  .stat{padding:7px 9px;border-radius:10px}.stat b{font-size:15px}.stat span{font-size:11px}
+  main,#hr{margin-top:-38px;padding:0 10px 40px;gap:14px}
+  .login{margin-top:-38px;padding:0 10px}
+  .card{padding:16px 14px;border-radius:12px}
+  .card h2{font-size:18px}
+  .tools{gap:6px}.tools input[type=search]{flex-basis:100%}
+  .bigs b{font-size:21px}.bigs div{padding:8px 10px}
+  .item{padding:12px 0}
+  #copy{display:none}
+  .jump{display:inline-flex;align-items:center}
+  #listCard{scroll-margin-top:10px}
+  .acts input{flex-basis:100%}.acts button{flex:1 1 0;min-height:42px}
+  /* 員工列表：手機改成一張一張的卡片 */
+  .tb.click thead{display:none}
+  .tb.click,.tb.click tbody{display:block;width:100%}
+  .tb.click tr{display:flex;flex-wrap:wrap;gap:2px 10px;padding:11px 2px;border-top:1px solid var(--line)}
+  .tb.click td{border:0;padding:0;white-space:normal;font-size:13px;color:var(--mute);text-align:left}
+  .tb.click td:first-child{flex-basis:100%;font-size:16px;color:var(--ink)}
+  .tb.click td[data-l]::before{content:attr(data-l) '：'}
+  .tb.click td:empty{display:none}
+}
+/* ===== 首頁圖示選單 ===== */
+.crumb{display:flex;align-items:center;gap:10px;margin-top:16px}
+.crumb button{min-height:36px;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:99px;padding:0 14px;font-size:14px}
+.crumb b{font-size:20px;font-weight:700}
+#home{display:block;max-width:900px;margin:-64px auto 0;padding:0 max(5vw,14px) 48px}
+.tile span{display:flex;flex-direction:column;gap:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:132px;padding:18px 8px;border-radius:16px;background:var(--card);border:0;box-shadow:0 18px 40px -18px rgba(0,0,0,.22),0 0 0 1px var(--line);color:var(--ink);text-align:center}
+.tile:hover{box-shadow:0 18px 40px -16px rgba(0,0,0,.3),0 0 0 1.5px var(--dark)}
+.tile i{width:52px;height:52px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--dark)}
+.tile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font-size:16px;font-weight:700}.tile small{font-size:12px;color:var(--mute);font-weight:400}
+.tile .dot{font-style:normal;position:absolute;top:10px;right:10px;min-width:22px;height:22px;border-radius:99px;background:#e5484d;color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-weight:700}
+.hgroup{font-size:13px;color:var(--mute);font-weight:600;margin:22px 4px 10px}
+.hgroup:first-child{margin-top:0;color:#fff;opacity:.85}
+@media(max-width:600px){
+  #home{margin-top:-38px;padding:0 10px 40px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tile{min-height:84px;flex-direction:row;justify-content:flex-start;padding:14px;gap:12px;text-align:left}
+  .tile i{width:44px;height:44px;flex:none}.tile svg{width:24px;height:24px}
+  .tile span{display:flex;flex-direction:column;gap:6px}.tile small{margin-top:0}
+  .crumb{margin-top:10px}.crumb b{font-size:18px}
+}
 </style>
 <script src="config.js"></script>
 </head>
@@ -145,6 +209,7 @@ table.kv{font-size:14px;border-collapse:collapse}table.kv th{color:var(--mute);f
       <div style="display:flex;gap:8px;flex:none"><button class="out" id="mode" hidden>我要申請</button><button class="out" id="logout" hidden>登出</button></div>
     </div>
     <div class="tabs" id="tabs" hidden></div>
+    <div class="crumb" id="crumb" hidden><button type="button" id="homeBtn">← 首頁</button><b id="crumbT"></b></div>
     <div class="stats" id="stats" hidden>
       <div class="stat"><b class="num" id="s1">—</b><span id="s1l">待處理</span></div>
       <div class="stat"><b class="num" id="s2">—</b><span id="s2l">已核准</span></div>
@@ -166,11 +231,12 @@ table.kv{font-size:14px;border-collapse:collapse}table.kv th{color:var(--mute);f
   </form>
 </section>
 
+<main id="home" hidden></main>
 <main id="hr" hidden></main>
 <section class="login" id="hireBox" hidden style="max-width:760px"></section>
 <main id="app" hidden>
   <form class="card" id="form" novalidate>
-    <h2 id="formTitle">新增申請</h2>
+    <div class="fhead"><h2 id="formTitle">新增申請</h2><button type="button" class="jump" id="toList">我的紀錄 ↓</button></div>
     <div class="g2" id="fields"></div>
     <div id="extra"></div>
     <div id="fileBox"><div class="fl"><span class="lb" id="fileL">附件</span>
@@ -180,7 +246,7 @@ table.kv{font-size:14px;border-collapse:collapse}table.kv th{color:var(--mute);f
     <div class="msg" id="msg" role="status"></div>
   </form>
 
-  <section class="card">
+  <section class="card" id="listCard">
     <h2 id="listTitle">我的申請</h2>
     <div class="tools" id="mgrTools" hidden>
       <select id="month" aria-label="選擇月份"></select>
@@ -297,16 +363,49 @@ function start(){
   const r=S.role==='edu'?'可以申請，也可以在「課程」開課。':apply?'選擇要申請的項目。':{supervisor:'在這裡審核大家的申請。',admin:'在這裡放行和處理員購。',hr:'所有審核、放行功能都可以使用。'}[S.role]||'';
   $('#mode').hidden=['staff','edu'].includes(S.role);$('#mode').textContent=apply?'切換到審核':'我要申請';
   $('#hello').textContent=S.name+'，你好！'+r;
-  $('#tabs').innerHTML=tabList().map(t=>`<button type="button" data-t="${t.id}">${esc(t.label)}</button>`).join('');
+  $('#tabs').hidden=true;
   const want=(location.hash||'').slice(1);   // 從信件連結進來：#course 直接開課程、#leave 直接開請假
-  if(want&&tabList().some(t=>t.id===want)){tab=want;history.replaceState(null,'',location.pathname+location.search)}
-  switchTab(T().id);
+  if(want&&tabList().some(t=>t.id===want)){history.replaceState(null,'',location.pathname+location.search);switchTab(want)}
+  else goHome();
   courseBadge();
 }
+$('#toList').addEventListener('click',()=>$('#listCard').scrollIntoView({behavior:'smooth',block:'start'}));
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.t!==tab)switchTab(b.dataset.t)});
 
+/* ===== 首頁：圖示選單 ===== */
+const ICON={
+  claim:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  advance:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15.5 14.5h2"/>',
+  model:'<circle cx="6" cy="7" r="2.8"/><circle cx="6" cy="17" r="2.8"/><path d="M8.3 8.6 20 18.5M8.3 15.4 20 5.5"/>',
+  buy:'<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  leave:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  course:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5M8 7.5h8"/>',
+  emp:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20c0-2.7-1.5-4.8-3.6-5.7"/>',
+  hire:'<circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-3.6 3-6 7-6s7 2.4 7 6M19 8v6M16 11h6"/>'};
+const SUB_APPLY={claim:'報帳、請款',advance:'預支薪資',model:'模特耗材登記',buy:'員工購物',leave:'請假、看特休',course:'內部課程報名'};
+const SUB_REVIEW={claim:'審核、放行',advance:'審核、放行',model:'審核',buy:'叫貨、領料',leave:'請假審核',course:'課程與報名',emp:'資料、特休、銷假',hire:'新人資料審核'};
+let courseNew=0;
+function tileHTML(t){
+  const sub=(t.review?SUB_REVIEW:SUB_APPLY)[t.id]||'';
+  const dot=t.id==='course'&&courseNew?`<em class="dot">${courseNew}</em>`:'';
+  return `<button type="button" class="tile" data-go="${t.id}">${dot}<i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t.id]||ICON.claim}</svg></i><span><b>${esc(t.label)}</b><small>${esc(sub)}</small></span></button>`;
+}
+function goHome(){
+  tab='home';save();
+  ['#hr','#app','#stats','#crumb'].forEach(s=>$(s).hidden=true);
+  const L=tabList(),forms=L.filter(t=>t.kind==='form'),other=L.filter(t=>t.kind!=='form'&&!['emp','hire'].includes(t.id)),hr=L.filter(t=>['emp','hire'].includes(t.id));
+  const rv=L[0]&&L[0].review;
+  $('#home').innerHTML=`<div class="hgroup">${rv?'審核與放行':'我要申請'}</div><div class="tiles">${forms.map(tileHTML).join('')}</div>
+    <div class="hgroup">請假與課程</div><div class="tiles">${other.map(tileHTML).join('')}</div>
+    ${hr.length?`<div class="hgroup">人事</div><div class="tiles">${hr.map(tileHTML).join('')}</div>`:''}`;
+  $('#home').hidden=false;window.scrollTo(0,0);
+}
+$('#home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)switchTab(b.dataset.go)});
+$('#homeBtn').addEventListener('click',goHome);
 function switchTab(id){
+  if(id==='home'){goHome();return}
   tab=id;save();filter='全部';confirmDel=null;rows=[];
+  $('#home').hidden=true;$('#crumb').hidden=false;$('#crumbT').textContent=T().label;window.scrollTo(0,0);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===id)));
   const k=T().kind;
   $('#hr').hidden=k==='form';$('#app').hidden=k!=='form';$('#stats').hidden=k!=='form';
@@ -442,7 +541,7 @@ function visible(){
 function summary(){
   if(!T().review||!rows.length){$('#sum').innerHTML='';return}
   const f=F(),ok=rows.filter(c=>c.status!=='已退回');
-  const table=(title,m)=>`<table><caption>${esc(title)}</caption><tbody>${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="num">${esc(f.unit==='days'?v+' 天':f.unit==='count'?v+' 筆':money(v))}</td></tr>`).join('')}</tbody></table>`;
+  const table=(title,m)=>`<details class="sumd"><summary>${esc(title)}<span class="meta">（${Object.keys(m).length} 項，點開看）</span></summary><table><tbody>${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="num">${esc(f.unit==='days'?v+' 天':f.unit==='count'?v+' 筆':money(v))}</td></tr>`).join('')}</tbody></table></details>`;
   const by=(fn)=>{const m={};ok.forEach(c=>{const g=fn(c)||'（未填）';m[g]=(m[g]||0)+valueOf(c)});return m};
   if(tab==='model'){
     const items={};ok.forEach(c=>String(c.items).split('；').forEach(s=>{const m=s.match(/^(.*) (\d+)$/);if(m){const k=m[1].replace(/^其他:.*/,'其他');items[k]=(items[k]||0)+Number(m[2])*C().ratio}}));
@@ -476,21 +575,22 @@ function render(){
   const f=F(),rv=T().review;
   const sum=fn=>rows.filter(fn).reduce((t,c)=>t+valueOf(c),0);
   $('#s1').textContent=big(sum(c=>c.status===f.start));$('#s1l').textContent=f.start;
-  $('#s2').textContent=big(sum(c=>c.status===OK(f)));$('#s2l').textContent=f.direct?'—':OK(f);
+  $('#s2').textContent=big(sum(c=>c.status===OK(f)));$('#s2l').textContent=OK(f);
+  $('#s2').parentNode.hidden=!!f.direct;$('#stats').classList.toggle('two',!!f.direct);
   $('#s3').textContent=big(f.done?sum(c=>c.status===f.done):sum(c=>c.status!=='已退回'));
   const sts=['全部',f.start].concat(f.direct?[]:[OK(f)],f.short?[f.short]:[],['已退回'],f.done?[f.done]:[]);
   $('#chips').innerHTML=sts.map(s=>`<button type="button" data-f="${s}" aria-pressed="${filter===s}">${s} ${s==='全部'?rows.length:rows.filter(c=>c.status===s).length}</button>`).join('');
   summary();
   const list=visible();
-  if(!list.length){$('#list').innerHTML=`<div class="empty">${rows.length?'沒有符合條件的申請':(rv?'這個月還沒有'+f.name+'申請':'還沒有紀錄，從左邊填第一張吧')}</div>`;return}
+  if(!list.length){$('#list').innerHTML=`<div class="empty">${rows.length?'沒有符合條件的申請':(rv?'這個月還沒有'+f.name+'申請':'還沒有紀錄，送出第一張申請後會出現在這裡')}</div>`;return}
   $('#list').innerHTML=list.map(c=>{
     const det=f.detail(c),md=rv&&f.mgrDetail?f.mgrDetail(c):'',a=actions(c);
     const fl=f.file?(rv?(/^https:\/\//.test(c.file)?`<a href="${esc(c.file)}" target="_blank" rel="noopener">查看${esc(f.file.replace(/（.*/,''))}</a>`:''):(c.file?`<span class="meta">已附${esc(f.file.replace(/（.*/,''))}</span>`:'')):'';
     return `<div class="item">
-      <div><h3>${esc(f.title(c))}</h3><div class="meta">${esc(f.meta(c))}${rv?' · '+esc(c.name):''}</div></div>
-      <div><div class="big num">${esc(big(valueOf(c)))}</div><div style="text-align:right"><span class="tag t-${esc(c.status)}">${esc(c.status)}</span></div></div>
+      <div><h3>${rv?esc(c.name)+'<span class="sep">·</span>':''}${esc(f.title(c))}</h3><div class="meta">${esc(f.meta(c))}${rv&&c.branch?' · '+esc(c.branch):''}</div></div>
+      <div class="ir"><div class="big num">${esc(big(valueOf(c)))}</div><span class="tag t-${esc(c.status)}">${esc(c.status)}</span></div>
       ${det?`<div class="desc">${esc(det)}</div>`:''}${md?`<div class="desc meta">${esc(md)}</div>`:''}${fl?`<div class="desc">${fl}</div>`:''}
-      ${c.note?`<div class="note ${c.status==='已退回'?'bad':''}">主管備註：${esc(c.note)}${c.by?'（'+esc(c.by)+'）':''}</div>`:''}
+      ${c.note?`<div class="note ${c.status==='已退回'?'bad':''}">備註：${esc(c.note)}${c.by?'（'+esc(c.by)+'）':''}</div>`:''}
       ${a?`<div class="acts">${a}</div>`:''}</div>`}).join('');
 }
 
@@ -872,8 +972,8 @@ async function renderEmpList(box){
     const l=HR.emps.filter(e=>(!st||e.status===st)&&(!q||[e.name,e.nickname,e.branch,e.position].join(' ').toLowerCase().includes(q)));
     $('#em_list').innerHTML=l.length?`<table class="tb click"><thead><tr><th>姓名</th><th>店點</th><th>職位</th><th>到職日</th><th class="r">特休剩餘</th><th>到期日</th><th>狀態</th></tr></thead><tbody>${l.map(e=>{
       const lv=e.leave||{},warn=lv.days!=null&&lv.days<=90&&lv.remaining>0;
-      return `<tr data-id="${esc(e.nationalId)}" tabindex="0"><td><b>${esc(e.name)}</b>${e.nickname?' <span class="meta">'+esc(e.nickname)+'</span>':''}</td><td>${esc(e.branch)}</td><td>${esc(e.position)}</td><td>${esc(e.hireDate)}</td>
-      <td class="r">${lv.remaining!=null?esc(dd(lv.remaining)):lv.error?'<span class="tag t-已退回">到職日有誤</span>':'<span class="meta">未滿半年</span>'}</td><td${warn?' class="warnc"':''}>${esc(lv.expire||'')}</td><td>${esc(e.status)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">沒有符合的員工</div>';
+      return `<tr data-id="${esc(e.nationalId)}" tabindex="0"><td><b>${esc(e.name)}</b>${e.nickname?' <span class="meta">'+esc(e.nickname)+'</span>':''}</td><td>${esc(e.branch)}</td><td>${esc(e.position)}</td><td data-l="到職">${esc(e.hireDate)}</td>
+      <td class="r" data-l="特休">${lv.remaining!=null?esc(dd(lv.remaining)):lv.error?'<span class="tag t-已退回">到職日有誤</span>':'<span class="meta">未滿半年</span>'}</td><td${warn?' class="warnc"':''} data-l="到期">${esc(lv.expire||'')}</td><td>${esc(e.status)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">沒有符合的員工</div>';
   }
   const cached=!!MEMO.emps;
   try{HR.emps=MEMO.emps||(await api('hr.empList')).list;MEMO.emps=HR.emps;HR.names=null}catch(err){hrMsg('#em_msg',err.message,'err');$('#em_list').innerHTML='';return}
@@ -1016,8 +1116,9 @@ async function courseBadge(){
   try{
     const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount;
     const n=j.list.filter(c=>c.state==='開放報名'&&!c.my).length;
-    const b=document.querySelector('#tabs button[data-t=course]');
-    if(b)b.innerHTML='課程'+(n&&tab!=='course'?`<span class="dot">${n}</span>`:'');
+    courseNew=n;
+    const b=document.querySelector('.tile[data-go=course]');
+    if(b){const d=b.querySelector('.dot');if(d)d.remove();if(n)b.insertAdjacentHTML('afterbegin',`<em class="dot">${n}</em>`)}
   }catch(_){}
 }
 async function renderCourses(box){
@@ -1043,7 +1144,7 @@ async function renderCourses(box){
     return `<div class="course"><h3>${esc(c.title)}${open&&!c.my?'<span class="new">開放報名</span>':''}${c.state==='草稿'?' <span class="tag">草稿</span>':''}</h3>
       <div class="meta" style="line-height:1.7">${esc(cWhen(c))} · ${esc(c.place)}<br>講師：${esc(c.teacher)}${c.cat?' · '+esc(c.cat):''} · 報名截止 ${esc(c.deadline.slice(5).replace('-','/'))}</div>
       ${c.desc?`<div class="desc" style="font-size:14px">${esc(c.desc)}</div>`:''}
-      <div style="display:flex;justify-content:space-between;font-size:14px;gap:8px"><span>報名費 <b>${esc(cFee(c))}</b></span><span style="white-space:nowrap">已報名 <b>${c.count}</b> / ${c.cap}${c.waiting?' · 候補 '+c.waiting:''}</span></div>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;font-size:14px;gap:4px 8px"><span>報名費 <b>${esc(cFee(c))}</b></span><span style="white-space:nowrap">已報名 <b>${c.count}</b> / ${c.cap}${c.waiting?' · 候補 '+c.waiting:''}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>${act}${mgr}</div>`;
   }
   function draw(){
