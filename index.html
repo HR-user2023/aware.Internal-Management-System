@@ -179,23 +179,43 @@ details.sumd table{margin-bottom:8px}
 .crumb{display:flex;align-items:center;gap:10px;margin-top:16px}
 .crumb button{min-height:36px;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:99px;padding:0 14px;font-size:14px}
 .crumb b{font-size:20px;font-weight:700}
-#home{display:block;max-width:900px;margin:-64px auto 0;padding:0 max(5vw,14px) 48px}
-.tile span{display:flex;flex-direction:column;gap:6px}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:132px;padding:18px 8px;border-radius:16px;background:var(--card);border:0;box-shadow:0 18px 40px -18px rgba(0,0,0,.22),0 0 0 1px var(--line);color:var(--ink);text-align:center}
-.tile:hover{box-shadow:0 18px 40px -16px rgba(0,0,0,.3),0 0 0 1.5px var(--dark)}
-.tile i{width:52px;height:52px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--dark)}
-.tile svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.greet{display:none}
+body.is-home header{padding-bottom:96px}
+body.is-home h1{font-size:14px;font-weight:600;letter-spacing:.08em;opacity:.7}
+body.is-home #hello{display:none}
+body.is-home header .wrap{max-width:792px;margin:0 auto}
+body.is-home .greet{display:block;margin-top:26px}
+.greet .hi{font-size:clamp(28px,5vw,38px);font-weight:700;line-height:1.2}
+.greet .gsub{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;opacity:.85}
+.greet .chip{background:rgba(255,255,255,.16);padding:3px 12px;border-radius:99px;font-size:13px;font-weight:600}
+#home{display:block;max-width:920px;margin:-64px auto 0;padding:0 max(5vw,14px) 40px}
+.hsec{background:var(--card);border-radius:20px;box-shadow:0 22px 48px -24px rgba(0,0,0,.25),0 0 0 1px var(--line);padding:22px 22px 24px;margin-bottom:18px}
+.hsec h2{margin:0 0 16px;font-size:15px;font-weight:700;color:var(--mute);letter-spacing:.04em}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:138px;padding:18px 8px;border-radius:16px;background:var(--bg,#f6f6f6);border:1px solid transparent;color:var(--ink);text-align:center;transition:transform .12s,border-color .12s,background .12s}
+.tile:hover{background:#fff;border-color:var(--dark);transform:translateY(-2px)}
+.tile:active{transform:scale(.98)}
+.tile i{width:54px;height:54px;border-radius:16px;background:var(--dark);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 16px -8px rgba(0,0,0,.45)}
+.tile svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile span{display:flex;flex-direction:column;gap:5px}
 .tile b{font-size:16px;font-weight:700}.tile small{font-size:12px;color:var(--mute);font-weight:400}
 .tile .dot{font-style:normal;position:absolute;top:10px;right:10px;min-width:22px;height:22px;border-radius:99px;background:#e5484d;color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-weight:700}
-.hgroup{font-size:13px;color:var(--mute);font-weight:600;margin:22px 4px 10px}
-.hgroup:first-child{margin-top:0;color:#fff;opacity:.85}
+.notice{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin-bottom:18px;padding:12px 18px;border-radius:16px;border:0;background:#fff;box-shadow:0 22px 48px -24px rgba(0,0,0,.25),0 0 0 1px var(--line);text-align:left;font-size:15px;color:var(--ink)}
+.notice em{font-style:normal;width:10px;height:10px;border-radius:99px;background:#e5484d;flex:none;box-shadow:0 0 0 4px #fde8e8}
+.notice b{flex:1}.notice span{color:var(--mute);font-size:14px;font-weight:500}
+.hfoot{text-align:center;font-size:12px;color:var(--mute);margin-top:26px}
 @media(max-width:600px){
-  #home{margin-top:-38px;padding:0 10px 40px}
+  body.is-home header{padding:18px 16px 84px}
+  body.is-home .greet{margin-top:22px}
+  .greet .hi{font-size:27px}
+  #home{margin-top:-60px;padding:0 12px 32px}
+  .hsec{padding:16px 14px 16px;border-radius:18px;margin-bottom:14px}
+  .hsec h2{font-size:14px;margin-bottom:12px}
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .tile{min-height:84px;flex-direction:row;justify-content:flex-start;padding:14px;gap:12px;text-align:left}
-  .tile i{width:44px;height:44px;flex:none}.tile svg{width:24px;height:24px}
-  .tile span{display:flex;flex-direction:column;gap:6px}.tile small{margin-top:0}
+  .tile{min-height:120px;padding:14px 8px;gap:10px}
+  .tile i{width:48px;height:48px;border-radius:14px}.tile svg{width:24px;height:24px}
+  .tile b{font-size:15px}
+  .notice{margin-bottom:14px}
   .crumb{margin-top:10px}.crumb b{font-size:18px}
 }
 </style>
@@ -209,6 +229,7 @@ details.sumd table{margin-bottom:8px}
       <div style="display:flex;gap:8px;flex:none"><button class="out" id="mode" hidden>我要申請</button><button class="out" id="logout" hidden>登出</button></div>
     </div>
     <div class="tabs" id="tabs" hidden></div>
+    <div class="greet" id="greet"><div class="hi" id="greetHi"></div><div class="gsub" id="greetSub"></div></div>
     <div class="crumb" id="crumb" hidden><button type="button" id="homeBtn">← 首頁</button><b id="crumbT"></b></div>
     <div class="stats" id="stats" hidden>
       <div class="stat"><b class="num" id="s1">—</b><span id="s1l">待處理</span></div>
@@ -385,6 +406,7 @@ const ICON={
 const SUB_APPLY={claim:'報帳、請款',advance:'預支薪資',model:'模特耗材登記',buy:'員工購物',leave:'請假、看特休',course:'內部課程報名'};
 const SUB_REVIEW={claim:'審核、放行',advance:'審核、放行',model:'審核',buy:'叫貨、領料',leave:'請假審核',course:'課程與報名',emp:'資料、特休、銷假',hire:'新人資料審核'};
 let courseNew=0;
+function drawNotice(){const n=$('#homeNotice');if(!n)return;n.innerHTML=courseNew?`<button type="button" class="notice" data-go="course"><em></em><b>有 ${courseNew} 堂新課程開放報名</b><span>去看看 →</span></button>`:''}
 function tileHTML(t){
   const sub=(t.review?SUB_REVIEW:SUB_APPLY)[t.id]||'';
   const dot=t.id==='course'&&courseNew?`<em class="dot">${courseNew}</em>`:'';
@@ -395,9 +417,16 @@ function goHome(){
   ['#hr','#app','#stats','#crumb'].forEach(s=>$(s).hidden=true);
   const L=tabList(),forms=L.filter(t=>t.kind==='form'),other=L.filter(t=>t.kind!=='form'&&!['emp','hire'].includes(t.id)),hr=L.filter(t=>['emp','hire'].includes(t.id));
   const rv=L[0]&&L[0].review;
-  $('#home').innerHTML=`<div class="hgroup">${rv?'審核與放行':'我要申請'}</div><div class="tiles">${forms.map(tileHTML).join('')}</div>
-    <div class="hgroup">請假與課程</div><div class="tiles">${other.map(tileHTML).join('')}</div>
-    ${hr.length?`<div class="hgroup">人事</div><div class="tiles">${hr.map(tileHTML).join('')}</div>`:''}`;
+  const h=new Date().getHours(),W='日一二三四五六',d=new Date();
+  $('#greetHi').textContent=(h<11?'早安':h<18?'午安':'晚安')+'，'+S.name;
+  $('#greetSub').innerHTML=`<span>${d.getMonth()+1} 月 ${d.getDate()} 日 星期${W[d.getDay()]}</span><span class="chip">${esc({staff:'夥伴',supervisor:'主管',admin:'行政',hr:'人事',edu:'教育'}[S.role]||'')}${rv?'':S.role!=='staff'&&S.role!=='edu'?'・申請模式':''}</span>`;
+  document.body.classList.add('is-home');
+  $('#home').innerHTML=`<div id="homeNotice"></div>
+    <section class="hsec"><h2>${rv?'審核與放行':'我要申請'}</h2><div class="tiles">${forms.map(tileHTML).join('')}</div></section>
+    <section class="hsec"><h2>請假與課程</h2><div class="tiles">${other.map(tileHTML).join('')}</div></section>
+    ${hr.length?`<section class="hsec"><h2>人事</h2><div class="tiles">${hr.map(tileHTML).join('')}</div></section>`:''}
+    <div class="hfoot">吾明內部申請系統｜有問題請洽人事</div>`;
+  drawNotice();
   $('#home').hidden=false;window.scrollTo(0,0);
 }
 $('#home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)switchTab(b.dataset.go)});
@@ -405,6 +434,7 @@ $('#homeBtn').addEventListener('click',goHome);
 function switchTab(id){
   if(id==='home'){goHome();return}
   tab=id;save();filter='全部';confirmDel=null;rows=[];
+  document.body.classList.remove('is-home');
   $('#home').hidden=true;$('#crumb').hidden=false;$('#crumbT').textContent=T().label;window.scrollTo(0,0);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===id)));
   const k=T().kind;
@@ -1116,7 +1146,7 @@ async function courseBadge(){
   try{
     const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount;
     const n=j.list.filter(c=>c.state==='開放報名'&&!c.my).length;
-    courseNew=n;
+    courseNew=n;drawNotice();
     const b=document.querySelector('.tile[data-go=course]');
     if(b){const d=b.querySelector('.dot');if(d)d.remove();if(n)b.insertAdjacentHTML('afterbegin',`<em class="dot">${n}</em>`)}
   }catch(_){}
