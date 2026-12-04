@@ -407,7 +407,8 @@ $('#fields').addEventListener('input',e=>{
 });
 
 /* ===== 讀取與顯示 ===== */
-const MEMO={};   // 速度優化：先顯示上次的資料，背景再更新
+const MEMO={};
+function mailMsg(m){if(!m||m.skipped)return '';if(!m.total)return '沒有寄出通知：'+(m.error||'沒有人有 Email');return '已寄出 '+m.sent+' / '+m.total+' 封通知'+(m.failed?'，'+m.failed+' 封失敗：'+(m.error||''):'')}   // 速度優化：先顯示上次的資料，背景再更新
 async function load(month){
   $('#lerr').textContent='';const id=tab,m=month||$('#month').value||'',key='L:'+tab+':'+T().review+':'+m;
   const apply=j=>{
@@ -1100,6 +1101,7 @@ function renderCourseForm(box,c){
     ${c&&c.state!=='草稿'?`<p class="hint">這堂課已經發布，儲存只會更新內容，不會再寄一次通知。</p>`:`<label class="check" for="cf_notify"><input id="cf_notify" type="checkbox" checked>發布時 Email 通知所有在職夥伴（目前 ${CR.active} 人有 Email）</label>`}
     <div class="calc"><span>上課前一天，系統會自動寄提醒給已報名的人；外部講師會在截止後收到報名名單。</span></div>
     <div style="display:flex;gap:10px;margin-top:16px">${!c||c.state==='草稿'?'<button type="button" id="cf_draft" style="flex:1">儲存草稿</button><button type="button" class="ok" id="cf_pub" style="flex:1">發布課程</button>':'<button type="button" class="ok" id="cf_save" style="flex:1">儲存變更</button>'}</div>
+    ${c&&c.state==='開放報名'?'<button type="button" id="cf_renotify" style="width:100%;margin-top:10px">重寄開課通知給所有夥伴</button>':''}
     ${c&&c.state==='開放報名'?'<button type="button" class="no" id="cf_close" style="width:100%;margin-top:10px">提早截止報名</button>':''}
     ${c&&c.state!=='已取消'&&c.state!=='已結束'?'<button type="button" class="no" id="cf_cancel" style="width:100%;margin-top:10px">取消這堂課（會寄信通知已報名的人）</button>':''}
     ${c?`<button type="button" class="no" id="cf_del" style="width:100%;margin-top:10px">刪除這堂課</button><p class="hint" style="margin-top:6px">刪除後，課程和報名、出席紀錄會一起清掉，無法復原。${c.state!=='草稿'&&c.state!=='已取消'?'想通知已報名的人，請先按「取消這堂課」。':''}</p>`:''}
@@ -1118,13 +1120,15 @@ function renderCourseForm(box,c){
     if(data.deadline>data.date){hrMsg('#cf_m','報名截止日不能晚於上課日期','err');return}
     busy(btn,true,'儲存中…');
     try{const j=await api('course.save',{data:{id:c?c.id:'',course:data,publish,notify:$('#cf_notify')?$('#cf_notify').checked:false}});
-      hrMsg('#cf_m',publish&&j.sent?'已發布，已寄通知給 '+j.sent+' 人':'已儲存','ok');setTimeout(()=>renderCourses(box),700)}
+      const mm=mailMsg(j.mail),bad=j.mail&&(j.mail.failed||!j.mail.total);
+      hrMsg('#cf_m',(publish?'已發布。':'已儲存。')+mm,bad?'err':'ok');CR.list=[];if(!bad)setTimeout(()=>renderCourses(box),900)}
     catch(err){hrMsg('#cf_m',err.message,'err');busy(btn,false)}
   }
   if($('#cf_draft'))$('#cf_draft').addEventListener('click',e=>save(false,e.target));
   if($('#cf_pub'))$('#cf_pub').addEventListener('click',e=>save(true,e.target));
   if($('#cf_save'))$('#cf_save').addEventListener('click',e=>save(false,e.target));
-  const setSt=(id,st,label)=>{const b=$(id);if(!b)return;b.addEventListener('click',async()=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定'+label+'？';return}busy(b,true);try{const j=await api('course.setState',{data:{id:c.id,state:st}});if(j.sent){hrMsg('#cf_m','已通知 '+j.sent+' 位報名的人','ok');await new Promise(r=>setTimeout(r,900))}CR.list=[];renderCourses(box)}catch(err){hrMsg('#cf_m',err.message,'err');busy(b,false)}})};
+  const setSt=(id,st,label)=>{const b=$(id);if(!b)return;b.addEventListener('click',async()=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定'+label+'？';return}busy(b,true);try{const j=await api('course.setState',{data:{id:c.id,state:st}});const mm=j.mail?mailMsg(j.mail):(j.sent?'已通知 '+j.sent+' 位報名的人':'');if(mm){hrMsg('#cf_m',mm,j.mail&&(j.mail.failed||!j.mail.total)?'err':'ok');await new Promise(r=>setTimeout(r,1500))}CR.list=[];renderCourses(box)}catch(err){hrMsg('#cf_m',err.message,'err');busy(b,false)}})};
+  if($('#cf_renotify'))$('#cf_renotify').addEventListener('click',async e=>{const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定再寄一次給所有夥伴？';return}busy(b,true);try{const j=await api('course.notify',{data:{id:c.id}});hrMsg('#cf_m',mailMsg(j.mail),j.mail.failed||!j.mail.total?'err':'ok')}catch(err){hrMsg('#cf_m',err.message,'err')}busy(b,false);b.dataset.c='';b.textContent='重寄開課通知給所有夥伴'});
   if($('#cf_del'))$('#cf_del').addEventListener('click',async e=>{const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定刪除？無法復原';return}busy(b,true);try{await api('course.delete',{data:{id:c.id}});CR.list=CR.list.filter(x=>x.id!==c.id);renderCourses(box)}catch(err){hrMsg('#cf_m',err.message,'err');busy(b,false)}});
   setSt('#cf_close','已截止','截止報名');setSt('#cf_cancel','已取消','取消這堂課');
   {api('hr.empNames').then(j=>{let dl=document.getElementById('staffNames');if(!dl){dl=document.createElement('datalist');dl.id='staffNames';document.body.appendChild(dl)}dl.innerHTML=(j.list||[]).filter(n=>n.status==='在職').map(n=>`<option>${esc(n.name)}</option>`).join('');$('#cf_teacher')&&$('#cf_teacher').setAttribute('list','staffNames')}).catch(()=>{})}
