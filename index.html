@@ -261,7 +261,7 @@ body.is-home .greet{display:block;margin-top:26px}
 <section class="login" id="loginBox">
   <form class="card" id="loginForm">
     <h2>登入</h2>
-    <div class="fl"><label for="lname">你的名字</label><input id="lname" maxlength="30" autocomplete="name" placeholder="例如：王小明"></div>
+    <div class="fl"><label for="lname">你的名字或暱稱</label><input id="lname" maxlength="30" autocomplete="username" placeholder="例如：王小明 或 小明"></div>
     <div class="fl"><label for="lpw" id="lpwL">密碼</label><input id="lpw" type="password" autocomplete="current-password"></div>
     <div class="fl" id="lpw2Box" hidden><label for="lpw2">再輸入一次密碼</label><input id="lpw2" type="password" autocomplete="new-password"></div>
     <button class="pri" type="submit" id="lbtn">進入</button>
@@ -290,7 +290,7 @@ body.is-home .greet{display:block;margin-top:26px}
     <h2 id="listTitle">我的申請</h2>
     <div class="tools" id="mgrTools" hidden>
       <select id="month" aria-label="選擇月份"></select>
-      <input id="q" type="search" placeholder="搜尋姓名或內容">
+      <input id="q" type="search" placeholder="搜尋姓名、暱稱或內容">
       <button type="button" id="copy">複製成表格</button>
       <button type="button" id="reload">重新整理</button>
     </div>
@@ -369,7 +369,10 @@ async function api(action,data){
   return j;
 }
 const save=()=>{try{localStorage.setItem('appSession3',JSON.stringify(S));localStorage.setItem('appTab2',tab)}catch(_){}};
-const setCfg=j=>{S.role=j.role;S.name=j.name||S.name;S.cfg={prices:j.prices||{},ratio:j.ratio||.1,vendors:j.vendors||[],sizes:j.sizes||[]};save()};
+let NICK={};
+const dn=n=>NICK[n]?NICK[n]+'（'+n+'）':String(n||'');   // 顯示：暱稱（本名）
+const nk=n=>NICK[n]||String(n||'');                          // 稱呼：暱稱
+const setCfg=j=>{S.role=j.role;S.name=j.name||S.name;NICK=j.nicks||{};S.cfg={prices:j.prices||{},ratio:j.ratio||.1,vendors:j.vendors||[],sizes:j.sizes||[]};save()};
 
 /* ===== 登入（第一次會請他設定密碼）===== */
 let setting=false;
@@ -403,7 +406,7 @@ function start(){
   const apply=['staff','edu'].includes(S.role)||S.mode==='apply';
   const r=S.role==='edu'?'可以申請，也可以在「課程」開課。':apply?'選擇要申請的項目。':{supervisor:'在這裡審核大家的申請。',admin:'在這裡放行和處理員購。',hr:'所有審核、放行功能都可以使用。'}[S.role]||'';
   $('#mode').hidden=['staff','edu'].includes(S.role);$('#mode').textContent=apply?'切換到審核':'我要申請';
-  $('#hello').textContent=S.name+'，你好！'+r;
+  $('#hello').textContent=nk(S.name)+'，你好！'+r;
   $('#tabs').hidden=true;
   const want=(location.hash||'').slice(1);   // 從信件連結進來：#course 直接開課程、#leave 直接開請假
   if(want&&tabList().some(t=>t.id===want)){history.replaceState(null,'',location.pathname+location.search);switchTab(want)}
@@ -440,7 +443,7 @@ function goHome(){
   const L=tabList(),forms=L.filter(t=>t.kind==='form'),other=L.filter(t=>t.kind!=='form'&&!['emp','hire'].includes(t.id)),hr=L.filter(t=>['emp','hire'].includes(t.id));
   const rv=L[0]&&L[0].review;
   const h=new Date().getHours(),W='日一二三四五六',d=new Date();
-  $('#greetHi').textContent=(h<11?'早安':h<18?'午安':'晚安')+'，'+S.name;
+  $('#greetHi').textContent=(h<11?'早安':h<18?'午安':'晚安')+'，'+nk(S.name);
   $('#greetSub').innerHTML=`<span>${d.getMonth()+1} 月 ${d.getDate()} 日 星期${W[d.getDay()]}</span><span class="chip">${esc({staff:'夥伴',supervisor:'主管',admin:'行政',hr:'人事',edu:'教育'}[S.role]||'')}${rv?'':S.role!=='staff'&&S.role!=='edu'?'・申請模式':''}</span>`;
   document.body.classList.add('is-home');
   $('#home').innerHTML=`<div id="homeNotice"></div>
@@ -587,7 +590,7 @@ async function load(month){
 }
 function visible(){
   const q=($('#q').value||'').trim().toLowerCase();
-  return rows.filter(c=>(filter==='全部'||c.status===filter)&&(!q||Object.values(c).join(' ').toLowerCase().includes(q)))
+  return rows.filter(c=>(filter==='全部'||c.status===filter)&&(!q||(Object.values(c).join(' ')+' '+(NICK[c.name]||'')).toLowerCase().includes(q)))
     .sort((a,b)=>String(b.created).localeCompare(String(a.created)));
 }
 function summary(){
@@ -639,7 +642,7 @@ function render(){
     const det=f.detail(c),md=rv&&f.mgrDetail?f.mgrDetail(c):'',a=actions(c);
     const fl=f.file?(rv?(/^https:\/\//.test(c.file)?`<a href="${esc(c.file)}" target="_blank" rel="noopener">查看${esc(f.file.replace(/（.*/,''))}</a>`:''):(c.file?`<span class="meta">已附${esc(f.file.replace(/（.*/,''))}</span>`:'')):'';
     return `<div class="item">
-      <div><h3>${rv?esc(c.name)+'<span class="sep">·</span>':''}${esc(f.title(c))}</h3><div class="meta">${esc(f.meta(c))}${rv&&c.branch?' · '+esc(c.branch):''}</div></div>
+      <div><h3>${rv?esc(dn(c.name))+'<span class="sep">·</span>':''}${esc(f.title(c))}</h3><div class="meta">${esc(f.meta(c))}${rv&&c.branch?' · '+esc(c.branch):''}</div></div>
       <div class="ir"><div class="big num">${esc(big(valueOf(c)))}</div><span class="tag t-${esc(c.status)}">${esc(c.status)}</span></div>
       ${det?`<div class="desc">${esc(det)}</div>`:''}${md?`<div class="desc meta">${esc(md)}</div>`:''}${fl?`<div class="desc">${fl}</div>`:''}
       ${c.note?`<div class="note ${c.status==='已退回'?'bad':''}">備註：${esc(c.note)}${c.by?'（'+esc(c.by)+'）':''}</div>`:''}
@@ -969,7 +972,7 @@ function othersHTML(list){
 }
 function leaveItem(r,acts,showName){
   return `<div class="item">
-    <div><h3>${esc(r.type)}${showName?' · '+esc(r.name):''}</h3><div class="meta">${esc(r.start)}${r.end!==r.start?' ～ '+esc(r.end):''}${r.branch?' · '+esc(r.branch):''} · 申請 ${esc(String(r.appliedAt).slice(0,10))}</div></div>
+    <div><h3>${esc(r.type)}${showName?' · '+esc(dn(r.name)):''}</h3><div class="meta">${esc(r.start)}${r.end!==r.start?' ～ '+esc(r.end):''}${r.branch?' · '+esc(r.branch):''} · 申請 ${esc(String(r.appliedAt).slice(0,10))}</div></div>
     <div><div class="big num">${esc(dd(r.days))}</div><div style="text-align:right"><span class="tag ${lvTag(r.status)}">${esc(r.status)}</span></div></div>
     ${r.reason?`<div class="desc">${esc(r.reason)}</div>`:''}
     ${/^https:\/\//.test(r.file)?`<div class="desc"><a href="${esc(r.file)}" target="_blank" rel="noopener">查看證明文件</a></div>`:r.file==='yes'?'<div class="desc meta">已附證明文件</div>':''}
@@ -1072,7 +1075,7 @@ async function renderLeaveReview(box){
   const hr=S.role==='hr',canReview=S.role==='supervisor'||hr;
   box.innerHTML=`<section class="card"><h2>請假紀錄</h2>
     ${!canReview?'<div class="hint" style="margin-bottom:10px">行政可以查看請假紀錄；核准、拒絕由主管或人事處理。</div>':''}
-    <div class="tools"><select id="lr_m" aria-label="選擇月份"></select><input id="lr_q" type="search" placeholder="搜尋姓名、假別、事由"><button type="button" id="lr_copy">複製成表格</button><button type="button" id="lr_re">重新整理</button>${hr?'<button type="button" id="lr_add">＋ 手動補登</button>':''}</div>
+    <div class="tools"><select id="lr_m" aria-label="選擇月份"></select><input id="lr_q" type="search" placeholder="搜尋姓名、暱稱、假別、事由"><button type="button" id="lr_copy">複製成表格</button><button type="button" id="lr_re">重新整理</button>${hr?'<button type="button" id="lr_add">＋ 手動補登</button>':''}</div>
     <div id="lr_manual" hidden></div>
     <div class="sum" id="lr_sum"></div><div class="chips" id="lr_chips"></div><div class="msg err" id="lr_err"></div>
     <div id="lr_list"><div class="empty">載入中…</div></div></section>`;
@@ -1096,7 +1099,7 @@ async function renderLeaveReview(box){
   }
   function vis(){
     const q=$('#lr_q').value.trim().toLowerCase(),f=HR.lr.filter;
-    return HR.lr.rows.filter(r=>(f==='全部'||r.status===f)&&(!q||[r.name,r.type,r.reason,r.branch].join(' ').toLowerCase().includes(q)));
+    return HR.lr.rows.filter(r=>(f==='全部'||r.status===f)&&(!q||[r.name,NICK[r.name]||'',r.type,r.reason,r.branch].join(' ').toLowerCase().includes(q)));
   }
   function acts(r){
     const id=esc(r.id);
@@ -1144,7 +1147,7 @@ async function renderLeaveReview(box){
     m.hidden=false;m.innerHTML='<div class="empty">載入員工名單…</div>';
     try{if(!HR.names)HR.names=(await api('hr.empNames')).list||[]}catch(err){m.innerHTML=`<div class="msg err">${esc(err.message)}</div>`;return}
     m.innerHTML=`<form class="sub" id="mf"><h3 class="h3" style="margin-top:0">手動補登請假 <small>（直接記為已核准，會算進已用天數）</small></h3>
-      <div class="g2"><div class="fl"><label for="mf_p">員工</label><select id="mf_p">${HR.names.filter(n=>n.status==='在職').map(n=>`<option value="${esc(n.nationalId)}">${esc(n.name)}${n.branch?'（'+esc(n.branch)+'）':''}</option>`).join('')}</select></div>
+      <div class="g2"><div class="fl"><label for="mf_p">員工</label><select id="mf_p">${HR.names.filter(n=>n.status==='在職').map(n=>`<option value="${esc(n.nationalId)}">${esc(dn(n.name))}${n.branch?'（'+esc(n.branch)+'）':''}</option>`).join('')}</select></div>
       <div class="fl"><label for="mf_t">假別</label><select id="mf_t">${['特休','事假','病假','生理假','喪假'].map(t=>`<option>${t}</option>`).join('')}</select></div>
       <div class="fl"><label for="mf_s">開始日期</label><input id="mf_s" type="date" value="${today()}"></div>
       <div class="fl"><label for="mf_e">結束日期</label><input id="mf_e" type="date" value="${today()}"></div>
@@ -1164,7 +1167,7 @@ async function renderLeaveReview(box){
 async function renderEmpList(box){
   box.className='hrone';
   box.innerHTML=`<section class="card"><h2>員工資料</h2>
-    <div class="tools"><input id="em_q" type="search" placeholder="搜尋姓名、店點、職位"><select id="em_st" aria-label="在職狀態"><option value="在職">在職</option><option value="離職">離職</option><option value="">全部</option></select>
+    <div class="tools"><input id="em_q" type="search" placeholder="搜尋姓名、暱稱、店點、職位"><select id="em_st" aria-label="在職狀態"><option value="在職">在職</option><option value="離職">離職</option><option value="">全部</option></select>
     <button type="button" class="ok" id="em_add">＋ 新增員工</button><button type="button" id="em_sync">同步特休到試算表</button></div>
     <div class="msg" id="em_msg"></div><div class="scroll" id="em_list"><div class="empty">載入中…</div></div></section>`;
   function draw(){
@@ -1452,7 +1455,7 @@ async function renderRoster(box,id){
       <div class="tools" style="margin-top:10px"><button type="button" id="rs_copy">複製名單到 Excel</button>${j.canMark&&ok.length?'<button type="button" id="rs_remind">寄提醒給已報名的人</button>':''}</div>
       <div class="msg" id="rs_m"></div>
       <div class="scroll"><table class="tb"><thead><tr><th>#</th><th>姓名</th><th>店點</th><th>報名時間</th><th>狀態</th>${c.fee?'<th>繳費</th>':''}<th>出席</th></tr></thead><tbody>
-      ${regs.length?regs.map((r,i)=>`<tr><td class="meta">${i+1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.branch)}</td><td class="meta">${esc(r.at)}</td><td><span class="tag ${r.status==='候補'?'t-待審核':''}">${esc(r.status)}</span></td>
+      ${regs.length?regs.map((r,i)=>`<tr><td class="meta">${i+1}</td><td><b>${esc(dn(r.name))}</b></td><td>${esc(r.branch)}</td><td class="meta">${esc(r.at)}</td><td><span class="tag ${r.status==='候補'?'t-待審核':''}">${esc(r.status)}</span></td>
         ${c.fee?`<td>${j.canPay?`<button type="button" class="pay ${r.pay==='已繳'?'paid':''}" data-p="${esc(r.id)}">${esc(r.pay||'未繳')}</button>`:esc(r.pay||'未繳')}</td>`:''}
         <td>${r.status!=='已報名'?'<span class="meta">—</span>':j.canMark?`<div class="att" style="display:flex;gap:6px"><button type="button" data-a="${esc(r.id)}" data-v="出席" aria-pressed="${r.attend==='出席'}">出席</button><button type="button" class="ab" data-a="${esc(r.id)}" data-v="缺席" aria-pressed="${r.attend==='缺席'}">缺席</button></div>`:esc(r.attend||'—')}</td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">還沒有人報名</div></td></tr>`}
       </tbody></table></div>
