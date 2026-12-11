@@ -194,6 +194,26 @@ details.sumd table{margin-bottom:8px}
 .fbnew{background:var(--bg);border-radius:12px;padding:12px;margin-top:4px}
 details.fu{margin-top:8px}details.fu summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}
 .fbreply{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.idch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.idch button{display:flex;flex-direction:column;gap:2px;min-height:56px;padding:6px}.idch button small{font-size:11px;color:var(--mute);font-weight:400}
+.idch button[aria-pressed=true]{border:1.5px solid var(--dark);background:var(--soft)}
+.okbox{background:#dcefe2;color:#1f4d2e;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6;margin-bottom:14px}
+.qrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 14px}.qrow .qty{width:150px}
+.bank{background:var(--dark);color:#fff;border-radius:12px;padding:14px 16px;margin:14px 0}.bank .bl1{font-size:13px;opacity:.8}.bank .bl2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px}
+.bank .bl2>div{min-width:0}.bank .acct{font-size:clamp(17px,5vw,22px);font-weight:700;letter-spacing:.03em;margin-top:2px;border:0;padding:0;background:none;white-space:nowrap}
+.bank .bl2{flex-wrap:wrap}.jp .calc{flex-wrap:wrap;gap:6px}.jp .calc b{font-size:22px;white-space:nowrap;margin-left:auto}.bank button{background:rgba(255,255,255,.16);color:#fff;border:0;flex:none}
+.jp{border:1.5px solid var(--dark);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.reup{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.reup input{flex:1 1 160px}
+.eitem{border-top:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:4px}.eitem:first-child{border-top:0}
+.eback{grid-column:1/-1;justify-self:start;align-self:start;width:auto;min-height:36px;padding:0 14px;border:0;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font-size:14px;margin-bottom:-4px}
+.mline{display:flex;justify-content:space-between;font-size:14px;margin-top:4px}
+.tiles.edu{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.tiles.edu{grid-template-columns:minmax(0,1fr)}.tiles.edu .tile{min-height:76px}}
+.quota{border-radius:12px;padding:12px 14px;background:var(--soft);margin-bottom:14px}.quota>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:600}
+.quota b{font-size:18px}.quota.full{background:var(--rb);color:var(--r)}.quota.full .ubar i{background:var(--r)}
+.ubar{height:6px;border-radius:99px;background:#e2e2e2;margin-top:8px;min-width:60px}.ubar i{display:block;height:6px;border-radius:99px;background:var(--dark)}
+.usage td .ubar{display:inline-block;width:70px;margin:0 8px 0 0;vertical-align:middle}
+.edits summary{cursor:pointer;font-size:13px;color:var(--mute)}.edits .ed{border-left:2px solid var(--line);padding:4px 0 4px 10px;margin-top:6px;font-size:13px}.edits s{color:var(--mute)}
+.chips4{grid-template-columns:repeat(4,minmax(0,1fr))}
 /* ===== 首頁圖示選單 ===== */
 .crumb{display:flex;align-items:center;gap:10px;margin-top:16px}
 .crumb button{min-height:36px;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:99px;padding:0 14px;font-size:14px}
@@ -310,7 +330,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'NT$ '+Math.round(Number(n)||0).toLocaleString('zh-TW');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let S={},tab='claim',rows=[],filter='全部',file=null,confirmDel=null,len='',mlines=[],blines=[];
+let S={},tab='claim',rows=[],filter='全部',file=null,confirmDel=null,len='',mlines=[],blines=[],editId=null,editFile='';
 try{S=JSON.parse(localStorage.getItem('appSession3')||'{}');tab=localStorage.getItem('appTab2')||'claim'}catch(_){}
 const C=()=>S.cfg||{prices:{},ratio:.1,vendors:[],sizes:[]};
 
@@ -329,13 +349,12 @@ const FORMS={
     flow:[['送審','夥伴'],['審核','主管'],['放行','行政'],['薪資扣回','行政']],
     fields:[{k:'amount',l:'預支金額',t:'money'},{k:'needDate',l:'需要日期',t:'date',def:today,full:1},{k:'desc',l:'原因',t:'area',opt:1}],
     title:()=>'預支薪資',meta:c=>'需要 '+c.needDate,detail:c=>c.desc},
-  model:{name:'模特',start:'待審核',done:'',approver:'supervisor',unit:'money',
-    flow:[['登記','設計師'],['審核','主管']],
-    fields:[{k:'date',l:'日期',t:'date',def:today},{k:'model',l:'模特名字(Pos)',t:'text'},
-      {k:'ig',l:'IG 帳號',t:'text',opt:1,ph:'@'},{k:'coop',l:'配合方式',t:'select',o:['免費','收材料費','半價','其他']},
-      {k:'purpose',l:'目的',t:'text',list:'purposeList',full:1},{k:'works',l:'已收集作品',t:'check'}],
-    lines:'model',
-    title:c=>c.model+'（'+c.length+'）',meta:c=>c.date+' · '+c.coop+' · '+c.purpose+(c.ig?' · '+c.ig:'')+' · 收集作品：'+c.works,
+  model:{name:'人員領料',start:'已登記',done:'',approver:'none',noReview:1,direct:1,limit:10,unit:'money',file:'作品照片（關係選「模特」時必填）',
+    flow:[['登記','夥伴'],['每月前 10 位','直接完成'],['第 11 位起','主管審核']],
+    fields:[{k:'date',l:'日期',t:'date',def:today},{k:'who',l:'對象名字',t:'text',ph:'例如：王小姐'},
+      {k:'rel',l:'關係',t:'chips',o:['家人','親戚','朋友','模特']}],
+    lines:'model',after:[{k:'desc',l:'備註',t:'area',opt:1,ph:'選填'}],
+    title:c=>c.who+'（'+c.rel+'）',meta:c=>c.date+' · 耗材長度 '+c.length+(c.desc?' · '+c.desc:''),
     detail:c=>c.items.replace(/ (\d+)(?=；|$)/g,(m,p)=>' '+Number(p).toLocaleString('zh-TW'))+'　原價合計 '+money(c.total)},
   buy:{name:'員購',start:'待叫貨',ok:'已叫貨',done:'已領料',short:'缺貨',approver:'admin',okBtn:'已叫貨',doneBtn:'完成領料',unit:'count',
     flow:[['送出','夥伴'],['叫貨','行政'],['完成領料','行政']],
@@ -347,7 +366,7 @@ function tabList(){
   const all=Object.keys(FORMS),rv=!['staff','edu'].includes(S.role)&&S.mode!=='apply';
   const t=all.map(k=>({id:k,form:k,kind:'form',review:rv,label:FORMS[k].name}));
   t.push({id:'leave',form:'',kind:rv?'leaveReview':'leaveApply',review:rv,label:'請假'});
-  t.push({id:'course',form:'',kind:'course',review:rv,label:'課程'});
+  t.push({id:'course',form:'',kind:'course',review:rv,label:'教育專區'});
   t.push({id:'fb',form:'',kind:rv&&S.role==='hr'?'fbInbox':'fbWrite',review:rv,label:'意見箱'});
   if(rv&&S.role==='hr')t.push({id:'emp',form:'',kind:'emp',review:true,label:'員工資料'},{id:'hire',form:'',kind:'hire',review:true,label:'新進審核'});
   return t;
@@ -427,8 +446,8 @@ const ICON={
   emp:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20c0-2.7-1.5-4.8-3.6-5.7"/>',
   fb:'<path d="M4 4.5h16v11.5H10l-6 4.5z"/><path d="M8 8.5h8M8 12h5"/>',
   hire:'<circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-3.6 3-6 7-6s7 2.4 7 6M19 8v6M16 11h6"/>'};
-const SUB_APPLY={claim:'報帳、請款',advance:'預支薪資',model:'模特耗材登記',buy:'員工購物',leave:'請假、看特休',course:'內部課程報名',fb:'匿名說出想法'};
-const SUB_REVIEW={claim:'審核、放行',advance:'審核、放行',model:'審核',buy:'叫貨、領料',leave:'請假審核',course:'課程與報名',emp:'資料、特休、銷假',hire:'新人資料審核',fb:'匿名意見與回覆'};
+const SUB_APPLY={claim:'報帳、請款',advance:'預支薪資',model:'家人・朋友・模特',buy:'員工購物',leave:'請假、看特休',course:'課程・人頭・用料',fb:'匿名說出想法'};
+const SUB_REVIEW={claim:'審核、放行',advance:'審核、放行',model:'每個人的使用情況',buy:'叫貨、領料',leave:'請假審核',course:'課程・人頭・用料',emp:'資料、特休、銷假',hire:'新人資料審核',fb:'匿名意見與回覆'};
 let courseNew=0,fbNew=0;
 function drawNotice(){const n=$('#homeNotice');if(!n)return;n.innerHTML=courseNew?`<button type="button" class="notice" data-go="course"><em></em><b>有 ${courseNew} 堂新課程開放報名</b><span>去看看 →</span></button>`:''}
 function tileHTML(t){
@@ -437,10 +456,26 @@ function tileHTML(t){
   const dot=n?`<em class="dot">${n}</em>`:'';
   return `<button type="button" class="tile" data-go="${t.id}">${dot}<i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t.id]||ICON.claim}</svg></i><span><b>${esc(t.label)}</b><small>${esc(sub)}</small></span></button>`;
 }
+/* 首頁「教育專區」區塊：每個功能一個圖示，直接點進去 */
+let eduCnt={head:0,mat:0,canReview:['edu','hr'].includes(S&&S.role)};
+const EDU_ICON={head:'<path d="M12 3c3.6 0 6 2.6 6 6.2 0 2.4-1 4.2-2.4 5.2V17H8.4v-2.6C7 13.4 6 11.6 6 9.2 6 5.6 8.4 3 12 3z"/><path d="M8.4 17v2.5h7.2V17M6 9c2.5.2 5-.8 6.5-3 1 1.6 3 2.7 5.5 3"/>',
+  mat:'<path d="M9 3h6M10 3v5.5L5.5 18a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L14 8.5V3"/><path d="M7.5 14h9"/>',
+  rev:'<path d="M9 11.5l2 2 4-4"/><rect x="4" y="3.5" width="16" height="17" rx="2"/>',stat:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
+const EDU_TITLE={courses:'課程報名',head:'人頭請領',mat:'上課用料',headAdmin:'人頭對帳',matReview:'用料審核',matStats:'用料統計'};
+function eduTile(sub,ico,title,desc,n){return `<button type="button" class="tile" data-go="course" data-esub="${sub}">${n?`<em class="dot">${n}</em>`:''}<i><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg></i><span><b>${esc(title)}</b><small>${esc(desc)}</small></span></button>`}
+function eduSection(){
+  const view=['edu','admin','hr'].includes(S.role);
+  const t=[eduTile('courses',ICON.course,'課程報名','內部課程、報名',courseNew),eduTile('head',EDU_ICON.head,'人頭請領','練習人頭'),eduTile('mat',EDU_ICON.mat,'上課用料','學員課後登記')];
+  if(view)t.push(eduTile('headAdmin',EDU_ICON.rev,'人頭對帳',S.role==='admin'?'查帳、下載':'對帳、發放',eduCnt.head));
+  if(eduCnt.canReview)t.push(eduTile('matReview',EDU_ICON.rev,'用料審核','審核學員登記',eduCnt.mat));
+  if(view)t.push(eduTile('matStats',EDU_ICON.stat,'用料統計','每月用料成本'));
+  return `<section class="hsec"><h2>教育專區</h2><div class="tiles">${t.join('')}</div></section>`;
+}
+let EDU_NEXT='';
 function goHome(){
   tab='home';save();
   ['#hr','#app','#stats','#crumb'].forEach(s=>$(s).hidden=true);
-  const L=tabList(),forms=L.filter(t=>t.kind==='form'),other=L.filter(t=>t.kind!=='form'&&!['emp','hire'].includes(t.id)),hr=L.filter(t=>['emp','hire'].includes(t.id));
+  const L=tabList(),forms=L.filter(t=>t.kind==='form'),other=L.filter(t=>t.kind!=='form'&&!['emp','hire','course'].includes(t.id)),hr=L.filter(t=>['emp','hire'].includes(t.id));
   const rv=L[0]&&L[0].review;
   const h=new Date().getHours(),W='日一二三四五六',d=new Date();
   $('#greetHi').textContent=(h<11?'早安':h<18?'午安':'晚安')+'，'+nk(S.name);
@@ -448,16 +483,18 @@ function goHome(){
   document.body.classList.add('is-home');
   $('#home').innerHTML=`<div id="homeNotice"></div>
     <section class="hsec"><h2>${rv?'審核與放行':'我要申請'}</h2><div class="tiles">${forms.map(tileHTML).join('')}</div></section>
-    <section class="hsec"><h2>請假・課程・意見箱</h2><div class="tiles">${other.map(tileHTML).join('')}</div></section>
+    ${eduSection()}
+    <section class="hsec"><h2>請假・意見箱</h2><div class="tiles">${other.map(tileHTML).join('')}</div></section>
     ${hr.length?`<section class="hsec"><h2>人事</h2><div class="tiles">${hr.map(tileHTML).join('')}</div></section>`:''}
     <div class="hfoot">吾明內部申請系統｜有問題請洽人事</div>`;
   drawNotice();
   $('#home').hidden=false;window.scrollTo(0,0);
 }
-$('#home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)switchTab(b.dataset.go)});
+$('#home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;EDU_NEXT=b.dataset.esub||(b.dataset.go==='course'?'courses':'');switchTab(b.dataset.go)});
 $('#homeBtn').addEventListener('click',goHome);
 function switchTab(id){
   if(id==='home'){goHome();return}
+  if(id==='course'){EDU.sub=EDU_NEXT||'courses';EDU_NEXT=''}
   tab=id;save();filter='全部';confirmDel=null;rows=[];
   document.body.classList.remove('is-home');
   $('#home').hidden=true;$('#crumb').hidden=false;$('#crumbT').textContent=T().label;window.scrollTo(0,0);
@@ -467,8 +504,8 @@ function switchTab(id){
   if(k!=='form'){hrRender(k);return}
   const f=F(),rv=T().review;
   $('#form').hidden=rv;$('#app').classList.toggle('wide',rv);$('#mgrTools').hidden=!rv;
-  $('#formTitle').textContent=f.name==='預支'?'預支薪資申請':'新增'+f.name+'申請';
-  $('#listTitle').textContent=rv?f.name+'｜每月紀錄':'我的'+f.name+'申請（近 6 個月）';
+  $('#formTitle').textContent=f.name==='預支'?'預支薪資申請':f.noReview?'新增'+f.name:'新增'+f.name+'申請';
+  $('#listTitle').textContent=rv?f.name+'｜每月紀錄':'我的'+f.name+(f.noReview?'紀錄':'申請')+'（近 6 個月）';
   $('#s3l').textContent=f.done||'合計（不含退回）';
   $('#month').innerHTML='';$('#list').innerHTML='<div class="empty">載入中…</div>';$('#sum').innerHTML='';
   if(!rv)buildForm();
@@ -485,6 +522,7 @@ function fieldHTML(f){
   else if(f.t==='num')inp=`<input id="${id}" type="number" inputmode="decimal" min="0" step="${f.step||1}" placeholder="0">`;
   else if(f.t==='date')inp=`<input id="${id}" type="date">`;
   else if(f.t==='area')inp=`<textarea id="${id}" maxlength="300" placeholder="${esc(f.ph||'')}"></textarea>`;
+  else if(f.t==='chips')inp=`<input type="hidden" id="${id}"><div class="lens chips4" data-chips="${id}">${f.o.map(o=>`<button type="button" data-chip="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`;
   else if(f.t==='select')inp=`<select id="${id}">${f.o.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
   else if(f.t==='vendor')inp=`<select id="${id}">${C().vendors.length?C().vendors.map(o=>`<option>${esc(o)}</option>`).join(''):'<option value="">（請先在試算表填廠商）</option>'}</select>`;
   else inp=`<input id="${id}" maxlength="100" placeholder="${esc(f.ph||'')}"${f.list?` list="${f.list}"`:''}${f.num?' inputmode="numeric"':''}>`;
@@ -497,7 +535,8 @@ function buildForm(){
   len='';mlines=[{item:Object.keys(C().prices)[0]||'其他',name:'',price:''}];blines=[{name:'',size:C().sizes[0]||'',qty:1}];
   renderExtra();
   if(tab==='claim'){try{const b=JSON.parse(localStorage.getItem('bank:'+S.name)||'null');if(b){$('#f_bank').value=b.bank||'';$('#f_accName').value=b.accName||'';$('#f_accNo').value=b.accNo||''}}catch(_){}}
-  $('#fileBox').hidden=!f.file;$('#fileL').innerHTML=esc(f.file||'')+' <small>選填，可拍照或上傳 PDF</small>';
+  $('#fileBox').hidden=!f.file;$('#fileL').innerHTML=f.noReview?'作品照片 <small>關係選「模特」時必填</small>':esc(f.file||'')+' <small>選填，可拍照或上傳 PDF</small>';
+  editId=null;editFile='';$('#submit').textContent='送出';const ec=$('#editCancel');if(ec)ec.remove();
   $('#flow').innerHTML=f.flow.map((s,i)=>`<div><i>${i+1}</i><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
   clearFile();say('');
 }
@@ -590,7 +629,7 @@ async function load(month){
 }
 function visible(){
   const q=($('#q').value||'').trim().toLowerCase();
-  return rows.filter(c=>(filter==='全部'||c.status===filter)&&(!q||(Object.values(c).join(' ')+' '+(NICK[c.name]||'')).toLowerCase().includes(q)))
+  return rows.filter(c=>(filter==='全部'||c.status===filter||c.rel===filter)&&(!q||(Object.values(c).join(' ')+' '+(NICK[c.name]||'')).toLowerCase().includes(q)))
     .sort((a,b)=>String(b.created).localeCompare(String(a.created)));
 }
 function summary(){
@@ -598,6 +637,12 @@ function summary(){
   const f=F(),ok=rows.filter(c=>c.status!=='已退回');
   const table=(title,m)=>`<details class="sumd"><summary>${esc(title)}<span class="meta">（${Object.keys(m).length} 項，點開看）</span></summary><table><tbody>${Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<tr><td>${esc(g)}</td><td class="num">${esc(f.unit==='days'?v+' 天':f.unit==='count'?v+' 筆':money(v))}</td></tr>`).join('')}</tbody></table></details>`;
   const by=(fn)=>{const m={};ok.forEach(c=>{const g=fn(c)||'（未填）';m[g]=(m[g]||0)+valueOf(c)});return m};
+  if(tab==='model'&&f.noReview){
+    const by={};rows.forEach(c=>{const p=by[c.name]=by[c.name]||{n:0,家人:0,親戚:0,朋友:0,模特:0,total:0,cost:0};p.n++;p[c.rel]=(p[c.rel]||0)+1;p.total+=+c.total||0;p.cost+=+c.amount||0});
+    const ps=Object.entries(by).sort((a,b)=>b[1].n-a[1].n||b[1].cost-a[1].cost);
+    $('#sum').innerHTML=`<div class="usage"><div class="sec">每個人的使用情況（本月）</div><div class="scroll"><table class="tb"><thead><tr><th>夥伴</th><th>登記</th><th class="r">家人</th><th class="r">親戚</th><th class="r">朋友</th><th class="r">模特</th><th class="r">耗材成本</th></tr></thead><tbody>${ps.map(([n,p])=>`<tr><td><b>${esc(dn(n))}</b></td><td><div class="ubar"><i style="width:${Math.min(100,p.n*10)}%${p.n>=10?';background:var(--r)':''}"></i></div><b class="num"${p.n>=10?' style="color:var(--r)"':''}>${p.n}/10</b></td><td class="r num">${p.家人}</td><td class="r num">${p.親戚}</td><td class="r num">${p.朋友}</td><td class="r num">${p.模特}</td><td class="r num"><b>${money(p.cost)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+    return;
+  }
   if(tab==='model'){
     const items={};ok.forEach(c=>String(c.items).split('；').forEach(s=>{const m=s.match(/^(.*) (\d+)$/);if(m){const k=m[1].replace(/^其他:.*/,'其他');items[k]=(items[k]||0)+Number(m[2])*C().ratio}}));
     $('#sum').innerHTML=table('依設計師的耗材成本',by(c=>c.name))+table('依項目的耗材成本',items);
@@ -609,6 +654,7 @@ function actions(c){
   const f=F(),id=esc(c.id),st=c.status,role=S.role;
   const note=`<input placeholder="備註（退回時必填）" data-note="${id}">`;
   const btn=(act,txt,cls)=>`<button type="button" class="${cls||''}" data-act="${act}" data-id="${id}">${txt}</button>`;
+  if(f.noReview)return T().review?((['supervisor','hr'].includes(role)&&st==='待審核')?note+btn('approved','核准','ok')+btn('rejected','退回','no'):''):`<button type="button" data-edit="${id}">${editId===c.id?'修改中…':'修改'}</button>`;
   if(!T().review){
     return (st===f.start||(f.short&&st===f.short))?`<button type="button" class="no" data-del="${id}">${confirmDel===c.id?'確定撤回？':'撤回申請'}</button>`:'';
   }
@@ -633,9 +679,9 @@ function render(){
   $('#s2').textContent=big(sum(c=>c.status===OK(f)));$('#s2l').textContent=OK(f);
   $('#s2').parentNode.hidden=!!f.direct;$('#stats').classList.toggle('two',!!f.direct);
   $('#s3').textContent=big(f.done?sum(c=>c.status===f.done):sum(c=>c.status!=='已退回'));
-  const sts=['全部',f.start].concat(f.direct?[]:[OK(f)],f.short?[f.short]:[],['已退回'],f.done?[f.done]:[]);
-  $('#chips').innerHTML=sts.map(s=>`<button type="button" data-f="${s}" aria-pressed="${filter===s}">${s} ${s==='全部'?rows.length:rows.filter(c=>c.status===s).length}</button>`).join('');
-  summary();
+  const sts=f.noReview?['全部','待審核','已退回','家人','親戚','朋友','模特'].filter(x=>!['待審核','已退回'].includes(x)||rows.some(c=>c.status===x)):['全部',f.start].concat(f.direct?[]:[OK(f)],f.short?[f.short]:[],['已退回'],f.done?[f.done]:[]);
+  $('#chips').innerHTML=sts.map(s=>`<button type="button" data-f="${s}" aria-pressed="${filter===s}">${s} ${s==='全部'?rows.length:rows.filter(c=>c.status===s||c.rel===s).length}</button>`).join('');
+  summary();quota();
   const list=visible();
   if(!list.length){$('#list').innerHTML=`<div class="empty">${rows.length?'沒有符合條件的申請':(rv?'這個月還沒有'+f.name+'申請':'還沒有紀錄，送出第一張申請後會出現在這裡')}</div>`;return}
   $('#list').innerHTML=list.map(c=>{
@@ -645,7 +691,7 @@ function render(){
       <div><h3>${rv?esc(dn(c.name))+'<span class="sep">·</span>':''}${esc(f.title(c))}</h3><div class="meta">${esc(f.meta(c))}${rv&&c.branch?' · '+esc(c.branch):''}</div></div>
       <div class="ir"><div class="big num">${esc(big(valueOf(c)))}</div><span class="tag t-${esc(c.status)}">${esc(c.status)}</span></div>
       ${det?`<div class="desc">${esc(det)}</div>`:''}${md?`<div class="desc meta">${esc(md)}</div>`:''}${fl?`<div class="desc">${fl}</div>`:''}
-      ${c.note?`<div class="note ${c.status==='已退回'?'bad':''}">備註：${esc(c.note)}${c.by?'（'+esc(c.by)+'）':''}</div>`:''}
+      ${c.note?`<div class="note ${c.status==='已退回'?'bad':''}">備註：${esc(c.note)}${c.by?'（'+esc(c.by)+'）':''}</div>`:''}${editsHTML(c)}
       ${a?`<div class="acts">${a}</div>`:''}</div>`}).join('');
 }
 
@@ -686,20 +732,56 @@ $('#form').addEventListener('submit',async e=>{
   }
   if(f.lines==='buy'){for(const l of d.lines){if(!l.name){say('請填品項名稱','err');return}}}
   if(tab==='leave'&&d.end<d.start){say('結束日期不能早於開始日期','err');return}
+  if(f.noReview&&d.rel==='模特'&&!file&&!(editId&&editFile)){say('關係選「模特」時，請上傳作品照片','err');return}
   const btn=$('#submit');btn.disabled=true;say('送出中，請稍候…');
   try{
     const fl=(f.file&&file)?await prepFile(file):null;
-    await api('submit',{data:d,file:fl});
+    if(editId){await api('edit',{id:editId,data:d,file:fl});buildForm();say('已儲存修改','ok');Object.keys(MEMO).forEach(k=>delete MEMO[k]);load();return}
+    const sr=await api('submit',{data:d,file:fl});
     if(tab==='claim'){try{if($('#f__remember').checked)localStorage.setItem('bank:'+S.name,JSON.stringify({bank:d.bank,accName:d.accName,accNo:d.accNo}));else localStorage.removeItem('bank:'+S.name)}catch(_){}}
-    buildForm();say('已送出！審核後狀態會更新','ok');load();
+    buildForm();say(f.noReview?(sr.status==='待審核'?'已送出！本月已超過 '+f.limit+' 位，等主管審核後才能使用':'已登記完成！'):'已送出！審核後狀態會更新','ok');load();
   }catch(err){say('送出失敗：'+err.message,'err')}
   finally{btn.disabled=false}
 });
 
+
+/* ===== 人員領料：每月上限、關係按鈕、修改 ===== */
+function editsHTML(c){
+  if(!c.edits||!c.edits.length)return '';
+  const diff=(a,b)=>{const A=a.split('｜'),B=b.split('｜');return B.map((x,i)=>x!==A[i]?`<div><s>${esc(A[i]||'')}</s> → <b>${esc(x)}</b></div>`:'').join('')||'<div>（沒有變更）</div>'};
+  return `<details class="desc edits"><summary>修改紀錄（${c.edits.length} 次）</summary>${c.edits.slice().reverse().map(e=>`<div class="ed"><div class="meta">${esc(e.at)} · ${esc(dn(e.by))}</div>${diff(e.before,e.after)}</div>`).join('')}</details>`;
+}
+function quota(){
+  const f=F(),box=$('#quota');
+  if(!f.limit||T().review){if(box)box.remove();return}
+  const m=new Date(),ymNow=m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0');
+  const n=rows.filter(c=>String(c.id).startsWith(tab+'-'+ymNow)&&c.status!=='已退回').length,full=n>=f.limit;
+  const h=`<div class="quota${full?' full':''}"><div><span>${full?'本月已滿 '+f.limit+' 位，再登記需要主管審核':'本月還可以登記 '+(f.limit-n)+' 位（超過要主管審核）'}</span><b class="num">${n} / ${f.limit}</b></div><div class="ubar"><i style="width:${Math.min(100,n/f.limit*100)}%"></i></div></div>`;
+  if(box)box.outerHTML=`<div id="quota">${h}</div>`;else $('#fields').insertAdjacentHTML('beforebegin',`<div id="quota">${h}</div>`);
+  const btn=$('#submit');if(btn&&!editId){btn.disabled=false;btn.textContent=full?'送出（需主管審核）':'送出'}
+}
+$('#fields').addEventListener('click',e=>{
+  const b=e.target.closest('[data-chip]');if(!b)return;
+  const w=b.closest('[data-chips]');w.querySelectorAll('[data-chip]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  $('#'+w.dataset.chips).value=b.dataset.chip;
+});
+function setChip(id,v){const w=document.querySelector(`[data-chips="${id}"]`);if(!w)return;$('#'+id).value=v||'';w.querySelectorAll('[data-chip]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.chip===v?'true':'false'))}
+function startEdit(id){
+  const c=rows.find(x=>x.id===id),f=F();if(!c)return;
+  buildForm();editId=id;editFile=c.file||'';
+  f.fields.concat(f.after||[]).forEach(x=>{if(x.t==='sec'||x.local)return;if(x.t==='chips')setChip('f_'+x.k,c[x.k]);else{const el=$('#f_'+x.k);if(el)el.value=c[x.k]||''}});
+  if(f.lines==='model'){len=c.length;mlines=String(c.items||'').split('；').filter(Boolean).map(t=>{const m=t.match(/^(.*) (\d+)$/),lab=m?m[1]:t,p=m?m[2]:'';return lab.indexOf('其他:')===0?{item:'其他',name:lab.slice(3),price:p}:{item:lab,name:'',price:''}});renderExtra()}
+  const btn=$('#submit');btn.disabled=false;btn.textContent='儲存修改';
+  if(!$('#editCancel'))btn.insertAdjacentHTML('afterend','<button type="button" id="editCancel" style="width:100%;margin-top:8px">取消修改</button>');
+  $('#editCancel').onclick=()=>{buildForm();quota();say('')};
+  say(editFile?'修改中：已有作品照片，不換的話可以不用重新上傳':'修改中','');
+  render();$('#form').scrollIntoView({behavior:'smooth',block:'start'});
+}
 /* ===== 列表按鈕 ===== */
 $('#list').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   $('#lerr').textContent='';
+  if(b.dataset.edit){startEdit(b.dataset.edit);return}
   if(b.dataset.del){
     const id=b.dataset.del;
     if(confirmDel!==id){confirmDel=id;render();return}
@@ -803,7 +885,7 @@ function hrRender(kind){
   if(kind==='leaveReview')return renderLeaveReview(box);
   if(kind==='emp')return renderEmpList(box);
   if(kind==='hire')return renderHire(box);
-  if(kind==='course')return renderCourses(box);
+  if(kind==='course')return renderEdu(box,EDU.sub||'home');
   if(kind==='fbWrite')return renderFbWrite(box);
   if(kind==='fbInbox')return renderFbInbox(box);
 }
@@ -812,13 +894,13 @@ function hrRender(kind){
 /* 首頁紅點一次查完，接著在背景預先載入常用頁面的資料 */
 function setDot(id,n){const b=document.querySelector(`.tile[data-go=${id}]`);if(!b)return;const d=b.querySelector('.dot');if(d)d.remove();if(n)b.insertAdjacentHTML('afterbegin',`<em class="dot">${n}</em>`)}
 async function homeBadges(){
-  try{const j=await api('home');courseNew=j.courseNew||0;fbNew=j.fbPending||0;setDot('course',courseNew);if(S.role==='hr')setDot('fb',fbNew);drawNotice()}catch(_){}
+  try{const j=await api('home');courseNew=j.courseNew||0;fbNew=j.fbPending||0;eduCnt={head:j.headPending||0,mat:j.matPending||0,canReview:!!j.matCanReview};if(tab==='home')goHome();if(S.role==='hr')setDot('fb',fbNew);drawNotice()}catch(_){}
   setTimeout(prefetch,300);
 }
 async function prefetch(){
   const who=S.name;
   const run=async(fn)=>{if(S.name!==who)return;try{await fn()}catch(_){}};
-  await run(async()=>{if(!CR.list.length){const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount}});
+  await run(async()=>{if(!CR.list.length){const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount;CR.bank=j.bank}});
   await run(async()=>{if(!MEMO.me&&(['staff','edu'].includes(S.role)||S.mode==='apply')){MEMO.me=await api('hr.me')}});
   await run(async()=>{if(S.role==='hr'&&!MEMO.emps){MEMO.emps=(await api('hr.empList')).list}});
 }
@@ -1317,31 +1399,31 @@ const cWhen=c=>`${c.date.slice(5).replace('-','/')}（${wd(c.date)}）${c.start}
 const cFee=c=>c.fee?money(c.fee)+(c.pay?'（'+c.pay+'）':''):'免費';
 async function courseBadge(){
   try{
-    const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount;
+    const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount;CR.bank=j.bank;
     const n=j.list.filter(c=>c.state==='開放報名'&&!c.my).length;
     courseNew=n;drawNotice();
-    const b=document.querySelector('.tile[data-go=course]');
+    const b=document.querySelector('.tile[data-esub=courses]');
     if(b){const d=b.querySelector('.dot');if(d)d.remove();if(n)b.insertAdjacentHTML('afterbegin',`<em class="dot">${n}</em>`)}
   }catch(_){}
 }
 async function renderCourses(box){
   box.className='hrone';
-  const tb=document.querySelector('#tabs button[data-t=course]');if(tb)tb.textContent='課程';
+  EDU.sub='courses';
   box.innerHTML=`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">內部課程</h2><button type="button" class="ok" id="cr_new" hidden>＋ 開設新課程</button></div>
     <div class="chips" id="cr_chips"></div><div class="msg" id="cr_m"></div><div class="clist" id="cr_list"><div class="empty">載入中…</div></div></section>`;
   const cached=CR.list.length>0;
-  if(!cached){try{const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount}catch(err){hrMsg('#cr_m',err.message,'err');$('#cr_list').innerHTML='';return}}
+  if(!cached){try{const j=await api('course.list');CR.list=j.list;CR.canCreate=j.canCreate;CR.active=j.activeCount;CR.bank=j.bank}catch(err){hrMsg('#cr_m',err.message,'err');$('#cr_list').innerHTML='';return}}
   if(T().kind!=='course')return;
   $('#cr_new').hidden=!CR.canCreate;
-  let confirmQ=null;
+  let confirmQ=null,joinOpen=null,proofOpen=null;
   const F={open:['開放報名',c=>c.state==='開放報名'],mine:['我報名的',c=>!!c.my],done:['已截止／結束',c=>['已截止','已結束','已取消'].includes(c.state)],all:['全部',()=>true]};
   if(CR.canCreate)F.draft=['草稿',c=>c.state==='草稿'];
   function card(c){
     const pct=Math.min(100,Math.round(c.count/Math.max(1,c.cap)*100)),open=c.state==='開放報名',full=c.count>=c.cap;
     let act='';
-    if(c.my==='已報名')act=`<div style="display:flex;gap:8px;align-items:center"><span class="tag" style="flex:1;text-align:center;padding:10px">✓ 已報名</span>${open?`<button type="button" class="no" data-q="${esc(c.id)}">${confirmQ===c.id?'確定取消？':'取消報名'}</button>`:''}</div>`;
+    if(c.my==='已報名')act=`<div style="display:flex;gap:8px;align-items:center"><span class="tag" style="flex:1;text-align:center;padding:10px">✓ 已報名</span>${open?`<button type="button" class="no" data-q="${esc(c.id)}">${confirmQ===c.id?'確定取消？':'取消報名'}</button>`:''}</div>`+(wireOf(c)?(c.myPaid?'<div class="meta">✓ 報名費已確認收到</div>':c.myProof?'<div class="meta">已上傳轉帳截圖，等待確認收款</div>':(proofOpen===c.id?proofPanel(c):`<button type="button" class="ok" data-px="${esc(c.id)}">上傳報名費轉帳截圖</button>`)):'');
     else if(c.my==='候補')act=`<div style="display:flex;gap:8px;align-items:center"><span class="tag t-待審核" style="flex:1;text-align:center;padding:10px">候補第 ${c.myQueue||'?'} 位</span>${open?`<button type="button" class="no" data-q="${esc(c.id)}">${confirmQ===c.id?'確定取消？':'取消候補'}</button>`:''}</div>`;
-    else if(open)act=full?(c.waitlist?`<button type="button" data-j="${esc(c.id)}">額滿，加入候補（目前 ${c.waiting} 人）</button>`:'<span class="tag" style="text-align:center;padding:10px">名額已滿</span>'):`<button type="button" class="ok" data-j="${esc(c.id)}">報名</button>`;
+    else if(open)act=full?(c.waitlist?`<button type="button" data-j="${esc(c.id)}">額滿，加入候補（目前 ${c.waiting} 人）</button>`:'<span class="tag" style="text-align:center;padding:10px">名額已滿</span>'):(joinOpen===c.id?joinPanel(c):`<button type="button" class="ok" data-jx="${esc(c.id)}">報名</button>`);
     else act=`<span class="tag" style="text-align:center;padding:10px">${esc(c.state)}</span>`;
     const mgr=(c.canView||c.canEdit)?`<div style="display:flex;gap:8px;flex-wrap:wrap">${c.canView?`<button type="button" data-r="${esc(c.id)}">名單與出席（${c.count}）</button>`:''}${c.canEdit?`<button type="button" data-e="${esc(c.id)}">編輯</button>`:''}</div>`:'';
     return `<div class="course"><h3>${esc(c.title)}${open&&!c.my?'<span class="new">開放報名</span>':''}${c.state==='草稿'?' <span class="tag">草稿</span>':''}</h3>
@@ -1356,13 +1438,43 @@ async function renderCourses(box){
     const l=CR.list.filter(F[CR.filter][1]);
     $('#cr_list').innerHTML=l.length?l.map(card).join(''):`<div class="empty">${CR.filter==='open'?'目前沒有開放報名的課程':'沒有課程'}</div>`;
   }
-  async function reload(){try{const j=await api('course.list');CR.list=j.list;draw()}catch(err){hrMsg('#cr_m',err.message,'err')}}
+  async function reload(){try{const j=await api('course.list');CR.list=j.list;CR.bank=j.bank;draw()}catch(err){hrMsg('#cr_m',err.message,'err')}}
   draw();
   if(cached)reload();
   $('#cr_chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){CR.filter=b.dataset.f;draw()}});
+  function joinPanel(c){
+    const wire=wireOf(c);
+    return `<div class="jp">${wire?`<div class="okbox" style="background:var(--soft);color:var(--ink);margin:0"><b>這堂課要先匯款報名費 ${money(c.fee)}</b><br>轉帳後上傳截圖才能完成報名</div>${bankHTML(CR.bank)}
+      <div class="fl"><label for="jp_pf">轉帳截圖</label><input id="jp_pf" type="file" accept="image/*,application/pdf"></div>
+      <div class="fl"><label for="jp_pl">轉帳帳號後五碼</label><input id="jp_pl" inputmode="numeric" maxlength="5" placeholder="例如 12345"></div>`:`<div class="meta">報名費：${esc(cFee(c))}</div>`}
+      <div style="display:flex;gap:8px"><button type="button" data-jc="1" style="flex:1">取消</button><button type="button" class="ok" data-jgo="${esc(c.id)}" style="flex:2">確認報名</button></div></div>`;
+  }
+  function proofPanel(c){
+    return `<div class="jp"><b>報名費 ${money(c.fee)}，請轉帳後上傳截圖</b>${bankHTML(CR.bank)}<div class="fl"><label for="pp_f">轉帳截圖</label><input id="pp_f" type="file" accept="image/*,application/pdf"></div>
+      <div class="fl"><label for="pp_l">轉帳帳號後五碼</label><input id="pp_l" inputmode="numeric" maxlength="5" placeholder="例如 12345"></div>
+      <div style="display:flex;gap:8px"><button type="button" data-pc="1" style="flex:1">取消</button><button type="button" class="ok" data-pgo="${esc(c.id)}" style="flex:2">上傳</button></div></div>`;
+  }
+
   $('#cr_new').addEventListener('click',()=>renderCourseForm(box,null));
   $('#cr_list').addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b)return;hrMsg('#cr_m','');
+    if(b.dataset.px){proofOpen=b.dataset.px;draw();return}
+    if(b.dataset.pc){proofOpen=null;draw();return}
+    if(b.dataset.pgo){const f=$('#pp_f').files[0];busy(b,true,'上傳中…');try{if(!f)throw new Error('請選擇轉帳截圖');await api('course.payProof',{data:{id:b.dataset.pgo,file:await prepFile(f),last5:$('#pp_l').value.trim()}});proofOpen=null;hrMsg('#cr_m','已上傳，教育確認收款後會更新','ok');await reload()}catch(err){hrMsg('#cr_m',err.message,'err');busy(b,false)}return}
+    if(b.dataset.jx){joinOpen=b.dataset.jx;draw();return}
+    if(b.dataset.jc){joinOpen=null;draw();return}
+    if(b.dataset.copy){copyText(b.dataset.copy,b);return}
+    if(b.dataset.jgo){
+      const data={id:b.dataset.jgo};
+      busy(b,true,'報名中…');
+      try{
+        const cc=CR.list.find(x=>x.id===b.dataset.jgo),wire=wireOf(cc);
+        if(wire){const f=$('#jp_pf').files[0];if(!f)throw new Error('這堂課要先轉帳報名費，請上傳轉帳截圖');data.pay={file:await prepFile(f),last5:$('#jp_pl').value.trim()}}
+        const j=await api('course.join',{data});joinOpen=null;
+        hrMsg('#cr_m',(j.status==='候補'?'已加入候補':'報名成功！上課前一天會寄提醒信')+(wire?'；教育確認收款後會更新繳費狀態':''),'ok');await reload();
+      }catch(err){hrMsg('#cr_m',err.message,'err');busy(b,false)}
+      return;
+    }
     if(b.dataset.r)return renderRoster(box,b.dataset.r);
     if(b.dataset.e)return renderCourseForm(box,CR.list.find(c=>c.id===b.dataset.e));
     if(b.dataset.q&&confirmQ!==b.dataset.q){confirmQ=b.dataset.q;draw();return}
@@ -1373,6 +1485,253 @@ async function renderCourses(box){
       await reload();
     }catch(err){hrMsg('#cr_m',err.message,'err');busy(b,false)}
   });
+}
+/* ================= 教育專區 ================= */
+const EDU={sub:'home',cfg:null,mat:null};
+const wireOf=c=>!!c&&c.fee>0&&c.pay==='匯款';
+function copyText(t,b){try{navigator.clipboard.writeText(t);b.textContent='已複製 ✓'}catch(_){b.textContent='請長按帳號複製'}}
+function bankHTML(bk){const k=bk||(EDU.cfg&&EDU.cfg.bank)||{};return `<div class="bank"><div class="bl1">請轉帳到以下帳戶</div><div class="bl2"><div><div>${esc(k.bank||'')}</div><div class="acct num">${esc(k.account||'')}</div>${k.name?`<div class="bl1">戶名：${esc(k.name)}</div>`:''}</div><button type="button" data-copy="${esc(k.account||'')}">複製帳號</button></div></div>`}
+const headTag=s=>({'待對帳':'t-待審核','待核對':'t-待審核','待發放':'t-已叫貨','已領取':'t-已放行','退回':'t-已退回','待審核':'t-待審核','已核准':'t-已放行'}[s]||'');
+function eduBack(box){return ''}
+function eduBind(box){box.querySelectorAll('[data-eback]').forEach(b=>b.onclick=()=>{EDU.sub='home';renderEdu(box,'home')})}
+async function renderEdu(box,sub){
+  EDU.sub=sub;window.scrollTo(0,0);
+  if($('#crumbT'))$('#crumbT').textContent=EDU_TITLE[sub]||'教育專區';
+  if(sub==='courses')return renderCourses(box);
+  if(sub==='head')return renderHeadApply(box);
+  if(sub==='headAdmin')return renderHeadAdmin(box);
+  if(sub==='mat')return renderMat(box);
+  if(sub==='matReview')return renderMatReview(box);
+  if(sub==='matStats')return renderMatStats(box);
+  box.className='hrone';
+  const view=['edu','admin','hr'].includes(S.role);
+  const t=(id,ico,title,sub2,n)=>`<button type="button" class="tile" data-esub="${id}">${n?`<em class="dot">${n}</em>`:''}<i><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg></i><span><b>${esc(title)}</b><small>${esc(sub2)}</small></span></button>`;
+  const IH='<path d="M12 3c3.6 0 6 2.6 6 6.2 0 2.4-1 4.2-2.4 5.2V17H8.4v-2.6C7 13.4 6 11.6 6 9.2 6 5.6 8.4 3 12 3z"/><path d="M8.4 17v2.5h7.2V17M6 9c2.5.2 5-.8 6.5-3 1 1.6 3 2.7 5.5 3"/>';
+  const IM='<path d="M9 3h6M10 3v5.5L5.5 18a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L14 8.5V3"/><path d="M7.5 14h9"/>';
+  const IR='<path d="M9 11l2 2 4-4"/><rect x="4" y="3.5" width="16" height="17" rx="2"/>';
+  const IS='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>';
+  const draw=(hp,mp,canRev)=>{
+    box.innerHTML=`<section class="card"><h2>教育專區</h2><div class="tiles edu">
+      ${t('courses',ICON.course,'課程報名','內部課程、報名與候補',courseNew)}
+      ${t('head',IH,'人頭請領','練習人頭，轉帳後上傳截圖')}
+      ${t('mat',IM,'上課用料','學員上完課登記用料')}
+    </div>${view||canRev?`<h3 class="h3" style="margin-top:22px">管理</h3><div class="tiles edu">
+      ${view?t('headAdmin',IR,'人頭請領・對帳',S.role==='admin'?'查帳、下載對帳表':'對帳、發放',hp):''}
+      ${canRev?t('matReview',IR,'用料審核','審核學員的用料登記',mp):''}
+      ${view?t('matStats',IS,'用料統計','每月每堂課的用料成本'):''}</div>`:''}</section>`;
+    box.querySelectorAll('[data-esub]').forEach(b=>b.onclick=()=>renderEdu(box,b.dataset.esub));
+  };
+  draw(0,0,['edu','hr'].includes(S.role));
+  try{
+    const [m,h]=await Promise.all([api('edu.matConfig'),view?api('edu.headList'):Promise.resolve(null)]);
+    EDU.mat=m;if(tab!=='course'||EDU.sub!=='home')return;
+    draw(h?(h.isOp?h.stats.check+h.stats.give:0):0,m.pending,m.canReview);
+  }catch(_){}
+}
+
+/* ---------- 人頭請領 ---------- */
+async function renderHeadApply(box){
+  box.className='hrgrid';
+  box.innerHTML=eduBack(box)+'<section class="card"><div class="empty">載入中…</div></section>';eduBind(box);
+  let C;try{C=EDU.cfg=await api('edu.headConfig')}catch(err){box.innerHTML=eduBack(box)+`<section class="card"><div class="msg err">${esc(err.message)}</div></section>`;eduBind(box);return}
+  if(EDU.sub!=='head')return;
+  let ident='自主練習',qty=1;
+  const P=C.price;
+  const courseOpts=()=>{const l=C.courses.filter(c=>ident==='關主'?true:c.mine);return l.length?l.map(c=>`<option value="${esc(c.id)}">${esc((c.date||'').slice(5).replace('-','/'))} ${esc(c.title)}</option>`).join(''):'<option value="">（沒有可選的課程）</option>'};
+  const form=()=>{
+    const free=ident==='關主';
+    return `<h2>人頭請領</h2>
+      <div class="fl"><span class="lb">請領身分</span><div class="idch">${[['自主練習','自費'],['上課學員','自費'],['關主','免費']].map(([k,v])=>`<button type="button" data-id="${k}" aria-pressed="${ident===k}"><b>${k}</b><small>${v}</small></button>`).join('')}</div></div>
+      ${free?'<div class="okbox"><b>✓ 關主請領免費</b><br>不用轉帳、不用上傳截圖；教育會核對你是不是這堂課的關主。</div>':''}
+      ${ident!=='自主練習'?`<div class="fl"><label for="hd_c">課程</label><select id="hd_c">${courseOpts()}</select>${ident==='上課學員'?'<div class="hint">只列出你報名的課程</div>':''}</div>`:''}
+      <div class="qrow"><span>練習人頭 <small class="meta">${free?'關主免費':money(P)+'／顆'}</small></span><div class="qty"><button type="button" data-q="-1" aria-label="減少">−</button><input id="hd_q" class="num" type="number" min="1" max="50" value="${qty}" aria-label="數量"><button type="button" data-q="1" aria-label="增加">＋</button></div></div>
+      <div class="calc"><div>應付金額<small>${free?'關主免費':qty+' 顆 × '+money(P)}</small></div><b class="num" id="hd_t">${money(free?0:P*qty)}</b></div>
+      ${free?'':`${bankHTML()}<div class="fl"><label for="hd_f">轉帳截圖</label><input id="hd_f" type="file" accept="image/*,application/pdf"></div>
+      <div class="fl"><label for="hd_l">轉帳帳號後五碼</label><input id="hd_l" inputmode="numeric" maxlength="5" placeholder="例如 12345"><div class="hint">方便教育對帳</div></div>`}
+      <div class="fl"><label for="hd_n">備註 <small>選填</small></label><input id="hd_n" maxlength="100" placeholder="例如：希望週五到店領取"></div>
+      <button type="button" class="pri" id="hd_go">送出請領</button><div class="msg" id="hd_m"></div>`;
+  };
+  const mineHTML=()=>C.mine.length?C.mine.map(h=>`<div class="eitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>練習人頭 × ${h.qty}</b><span class="tag ${headTag(h.status)}">${esc(h.status)}</span></div>
+      <div class="meta">${esc(h.date)} · ${esc(h.identity)}${h.course?' · '+esc(h.course):''} · ${h.amount?money(h.amount):'免費'}</div>
+      ${h.status==='退回'?`<div class="msg err" style="margin-top:6px">退回原因：${esc(h.reason)}</div><div class="reup" data-rid="${esc(h.id)}">${h.identity==='關主'?'':`<input type="file" accept="image/*,application/pdf" data-rf aria-label="重新上傳轉帳截圖"><input data-rl inputmode="numeric" maxlength="5" placeholder="轉帳帳號後五碼">`}<button type="button" class="ok" data-reup="${esc(h.id)}">${h.identity==='關主'?'重新送出':'重新上傳並送出'}</button></div>`:''}</div>`).join(''):'<div class="empty">還沒有請領紀錄</div>';
+  box.innerHTML=eduBack(box)+`<section class="card" id="hd_card">${form()}</section><section class="card"><h2>我的請領紀錄</h2><div id="hd_mine">${mineHTML()}</div><div class="msg" id="hd_mm"></div></section>`;
+  eduBind(box);
+  const redraw=()=>{const keep={c:$('#hd_c')&&$('#hd_c').value,n:$('#hd_n').value,l:$('#hd_l')&&$('#hd_l').value};$('#hd_card').innerHTML=form();if(keep.c&&$('#hd_c'))$('#hd_c').value=keep.c;$('#hd_n').value=keep.n||'';if($('#hd_l')&&keep.l)$('#hd_l').value=keep.l};
+  const total=()=>{$('#hd_t').textContent=money(ident==='關主'?0:P*qty);const sm=$('#hd_card .calc small');if(sm&&ident!=='關主')sm.textContent=qty+' 顆 × '+money(P)};
+  $('#hd_card').addEventListener('click',async e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.id){ident=b.dataset.id;redraw();return}
+    if(b.dataset.q){qty=Math.max(1,Math.min(50,qty+(+b.dataset.q)));$('#hd_q').value=qty;total();return}
+    if(b.dataset.copy){copyText(b.dataset.copy,b);return}
+    if(b.id==='hd_go'){
+      busy(b,true,'送出中…');hrMsg('#hd_m','');
+      try{
+        const d={identity:ident,qty,note:$('#hd_n').value.trim()};
+        if(ident!=='自主練習'){d.courseId=$('#hd_c').value;if(!d.courseId)throw new Error('請選課程')}
+        if(ident!=='關主'){const f=$('#hd_f').files[0];if(!f)throw new Error('請上傳轉帳截圖');d.file=await prepFile(f);d.last5=$('#hd_l').value.trim()}
+        const j=await api('edu.headSubmit',{data:d});
+        hrMsg('#hd_m','已送出（'+j.id+'），'+(ident==='關主'?'教育核對後會通知你領取':'教育對帳後會通知你領取'),'ok');
+        C=EDU.cfg=await api('edu.headConfig');$('#hd_mine').innerHTML=mineHTML();qty=1;setTimeout(()=>{if(EDU.sub==='head')redraw()},1500);
+      }catch(err){hrMsg('#hd_m',err.message,'err');busy(b,false)}
+    }
+  });
+  $('#hd_card').addEventListener('input',e=>{if(e.target.id==='hd_q'){qty=Math.max(1,Math.min(50,+e.target.value||1));total()}});
+  $('#hd_mine').addEventListener('click',async e=>{
+    const b=e.target.closest('[data-reup]');if(!b)return;
+    const w=b.closest('.reup'),d={id:b.dataset.reup};busy(b,true,'送出中…');
+    try{const f=w.querySelector('[data-rf]');if(f){if(!f.files[0])throw new Error('請選擇新的轉帳截圖');d.file=await prepFile(f.files[0]);d.last5=w.querySelector('[data-rl]').value.trim()}
+      await api('edu.headReupload',{data:d});C=EDU.cfg=await api('edu.headConfig');$('#hd_mine').innerHTML=mineHTML();hrMsg('#hd_mm','已重新送出','ok')}
+    catch(err){hrMsg('#hd_mm',err.message,'err');busy(b,false)}
+  });
+}
+async function renderHeadAdmin(box,month){
+  box.className='hrone';
+  box.innerHTML=eduBack(box)+`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">人頭請領・對帳</h2><div style="display:flex;gap:8px"><select id="ha_m" aria-label="月份"></select><button type="button" id="ha_dl">下載對帳表</button></div></div>
+    <div class="bigs" id="ha_s" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"></div><div class="chips" id="ha_ch" style="margin-top:12px"></div><div class="msg" id="ha_msg"></div><div id="ha_list"><div class="empty">載入中…</div></div></section>`;
+  eduBind(box);
+  let J,flt='待處理',rejectOpen=null;
+  const load=async m=>{try{J=await api('edu.headList',{data:{month:m||''}})}catch(err){hrMsg('#ha_msg',err.message,'err');$('#ha_list').innerHTML='';return false}return true};
+  if(!await load(month))return;if(EDU.sub!=='headAdmin')return;
+  const F={'待處理':x=>['待對帳','待核對','待發放'].includes(x.status),'已領取':x=>x.status==='已領取','退回':x=>x.status==='退回','全部':()=>true};
+  const draw=()=>{
+    $('#ha_m').innerHTML=(J.months.length?J.months:[J.month]).map(m=>`<option value="${esc(m)}"${m===J.month?' selected':''}>${esc(m.replace('-',' 年 '))} 月</option>`).join('');
+    const st=J.stats;
+    $('#ha_s').innerHTML=`<div><b class="num">${st.check}</b><span>待對帳／核對</span></div><div><b class="num">${st.give}</b><span>待發放</span></div><div><b class="num" style="font-size:20px">${money(st.paid)}</b><span>本月收款</span></div><div><b class="num">${st.qty}</b><span>本月發放（關主 ${st.freeQty}）</span></div>`;
+    $('#ha_ch').innerHTML=Object.keys(F).map(k=>`<button type="button" data-f="${k}" aria-pressed="${k===flt}">${k} ${J.list.filter(F[k]).length}</button>`).join('');
+    const l=J.list.filter(F[flt]);
+    $('#ha_list').innerHTML=l.length?l.map(h=>{
+      const free=h.identity==='關主';
+      let acts='';
+      if(J.isOp){
+        if(rejectOpen===h.id)acts=`<div class="reup"><input data-rr placeholder="退回原因（必填），例如：金額不符"><button type="button" class="no" data-rj="${esc(h.id)}">確定退回</button><button type="button" data-rc="1">取消</button></div>`;
+        else if(h.status==='待對帳'||h.status==='待核對')acts=`<div class="acts"><button type="button" class="no" data-ro="${esc(h.id)}">退回</button><button type="button" class="ok" data-v="${esc(h.id)}">${free?'確認是關主':'對帳完成'}</button></div>`;
+        else if(h.status==='待發放')acts=`<div class="acts"><button type="button" class="no" data-ro="${esc(h.id)}">退回</button><button type="button" class="pri" data-g="${esc(h.id)}" style="margin:0">已發放</button></div>`;
+      }
+      return `<div class="eitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(dn(h.name))} · ${h.qty} 顆</b><span class="tag ${headTag(h.status)}">${esc(h.status)}</span></div>
+        <div class="meta">${esc(h.id)} · ${esc(h.date)} · ${esc(h.identity)}${h.course?' · '+esc(h.course):''} · <b>${free?'免費（關主）':money(h.amount)}</b></div>
+        <div class="meta">${free?'關主免付款，請核對是否為該課關主':(h.proof?`<a href="${esc(h.proof)}" target="_blank" rel="noopener">查看轉帳截圖</a>`:'沒附截圖')+(h.last5?' · 後五碼 '+esc(h.last5):'')}${h.note?' · 備註：'+esc(h.note):''}</div>
+        ${h.reason?`<div class="meta" style="color:var(--r)">退回原因：${esc(h.reason)}</div>`:''}
+        ${h.giver?`<div class="meta">${esc(h.giveDate)} ${esc(h.giver)} 發放</div>`:''}${acts}</div>`}).join(''):'<div class="empty">沒有資料</div>';
+  };
+  draw();
+  $('#ha_m').onchange=async e=>{if(await load(e.target.value))draw()};
+  $('#ha_ch').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;draw()}};
+  $('#ha_dl').onclick=()=>{
+    const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
+    const rows=[['編號','申請日期','姓名','請領身分','課程','數量','金額','後五碼','狀態','對帳人','發放人','發放日期','退回原因']].concat(J.list.filter(x=>x.date.slice(0,7)===J.month).map(h=>[h.id,h.date,h.name,h.identity,h.course,h.qty,h.amount,h.last5,h.status,h.checker,h.giver,h.giveDate,h.reason]));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='人頭請領_'+J.month+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  };
+  $('#ha_list').onclick=async e=>{
+    const b=e.target.closest('button');if(!b)return;hrMsg('#ha_msg','');
+    if(b.dataset.ro){rejectOpen=b.dataset.ro;draw();return}
+    if(b.dataset.rc){rejectOpen=null;draw();return}
+    let d=null;
+    if(b.dataset.v)d={id:b.dataset.v,act:'verify'};
+    if(b.dataset.g)d={id:b.dataset.g,act:'issue'};
+    if(b.dataset.rj)d={id:b.dataset.rj,act:'reject',reason:b.parentElement.querySelector('[data-rr]').value.trim()};
+    if(!d)return;
+    busy(b,true);
+    try{const j=await api('edu.headAction',{data:d});J.list=J.list.map(x=>x.id===d.id?j.item:x);rejectOpen=null;
+      const n=await api('edu.headList',{data:{month:J.month}});J=n;draw();hrMsg('#ha_msg',{verify:'已確認，已通知申請人領取',issue:'已發放',reject:'已退回，已通知申請人'}[d.act],'ok')}
+    catch(err){hrMsg('#ha_msg',err.message,'err');busy(b,false)}
+  };
+}
+
+/* ---------- 上課用料 ---------- */
+async function renderMat(box,edit){
+  box.className='hrgrid';
+  box.innerHTML=eduBack(box)+'<section class="card"><div class="empty">載入中…</div></section>';eduBind(box);
+  let M;try{M=EDU.mat=await api('edu.matConfig')}catch(err){box.innerHTML=eduBack(box)+`<section class="card"><div class="msg err">${esc(err.message)}</div></section>`;eduBind(box);return}
+  if(EDU.sub!=='mat')return;
+  const items=Object.keys(C().prices).concat(['其他']);
+  let mlen=edit?edit.length:'',ml=edit?edit.lines:[{item:items[0],name:'',price:''}];
+  const pOf=it=>{const p=C().prices[it];if(!p)return 0;return p[mlen]||p.S||p.M||p.L||p.XL||0};
+  const tot=()=>ml.reduce((t,l)=>t+(l.item==='其他'?(+l.price||0):(mlen?pOf(l.item):0)),0);
+  const form=()=>`<h2>${edit?'修改後再送出':'上課用料登記'}</h2>
+    ${M.courses.length?`<div class="fl"><label for="mt_c">課程</label><select id="mt_c"${edit?' disabled':''}>${M.courses.map(c=>`<option value="${esc(c.id)}"${edit&&edit.courseId===c.id?' selected':''}>${esc((c.date||'').slice(5).replace('-','/'))} ${esc(c.title)}</option>`).join('')}</select><div class="hint">只列出你報名、已經上完的課；送出後由關主審核</div></div>`:'<div class="empty">目前沒有要登記的課程（上課學員上完課後才需要登記；關主不用填）</div>'}
+    ${M.courses.length?`<div class="fl"><span class="lb">耗材長度</span><div class="lens">${['S','M','L','XL'].map(x=>`<button type="button" data-len="${x}" aria-pressed="${mlen===x}">${x}</button>`).join('')}</div></div>
+    <div class="lines"><div class="lh"><span>項目</span><span style="padding-right:44px">原價</span></div>${ml.map((l,i)=>{const o=l.item==='其他';return `<div class="ln"><div class="lrow"><select data-mi="${i}" aria-label="項目">${items.map(x=>`<option${x===l.item?' selected':''}>${esc(x)}</option>`).join('')}</select>
+      ${o?`<input class="pr num" data-mp="${i}" type="number" inputmode="numeric" placeholder="原價" value="${esc(l.price)}">`:`<span class="pr num">${mlen?money(pOf(l.item)):'先選髮長'}</span>`}<button type="button" class="x" data-mx="${i}" aria-label="移除">×</button></div>
+      ${o?`<input data-mn="${i}" placeholder="請寫上項目名稱" value="${esc(l.name)}" style="margin-top:8px">`:''}</div>`}).join('')}
+      <button type="button" class="add" data-ma="1">＋ 新增項目</button><div class="hint">跟模特登記一樣：原價依「價目表」自動帶入；選「其他」時自己填名稱和原價</div></div>
+    <div class="calc"><div>用料成本<small>原價合計 ${tot().toLocaleString('zh-TW')} × ${Math.round(C().ratio*100)}%</small></div><b class="num">${money(tot()*C().ratio)}</b></div>
+    <div class="fl"><label for="mt_n">備註 <small>選填</small></label><input id="mt_n" maxlength="100" value="${esc(edit?edit.note:'')}"></div>
+    <button type="button" class="pri" id="mt_go">${edit?'重新送出審核':'送出'}</button>${edit?'<button type="button" id="mt_cancel" style="width:100%;margin-top:8px">取消修改</button>':''}<div class="msg" id="mt_m"></div>`:''}`;
+  const parse=t=>String(t||'').split('；').filter(Boolean).map(x=>{const m=x.match(/^(.*)\s(\d+)$/);const lab=m?m[1]:x,price=m?m[2]:'';return lab.indexOf('其他:')===0?{item:'其他',name:lab.slice(3),price}:{item:lab,name:'',price:''}});
+  const mineHTML=()=>M.mine.length?M.mine.map(x=>`<div class="eitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.course)}</b><span class="tag ${headTag(x.status)}">${esc(x.status)}</span></div>
+    <div class="meta">${esc(x.date)} · ${esc(x.length)} · ${esc(x.items.replace(/；/g,'、'))}</div><div class="meta">用料成本 <b>${money(x.cost)}</b></div>
+    ${x.status==='退回'?`<div class="msg err" style="margin-top:6px">退回原因：${esc(x.reason)}</div><button type="button" data-edit="${esc(x.id)}" style="margin-top:6px">修改後再送出</button>`:''}</div>`).join(''):'<div class="empty">還沒有登記紀錄</div>';
+  box.innerHTML=eduBack(box)+`<section class="card" id="mt_card">${form()}</section><section class="card"><h2>我的用料登記</h2><div id="mt_mine">${mineHTML()}</div></section>`;
+  eduBind(box);
+  const card=$('#mt_card'),redraw=()=>{const c=$('#mt_c')&&$('#mt_c').value,n=$('#mt_n')&&$('#mt_n').value;card.innerHTML=form();if(c&&$('#mt_c'))$('#mt_c').value=c;if($('#mt_n')&&n!=null)$('#mt_n').value=n};
+  card.addEventListener('click',async e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.len){mlen=b.dataset.len;redraw();return}
+    if(b.dataset.ma){ml.push({item:items[0],name:'',price:''});redraw();return}
+    if(b.dataset.mx!=null){ml.splice(+b.dataset.mx,1);if(!ml.length)ml.push({item:'其他',name:'',price:''});redraw();return}
+    if(b.id==='mt_cancel'){renderMat(box);return}
+    if(b.id==='mt_go'){
+      busy(b,true,'送出中…');
+      try{const d={length:mlen,lines:ml,note:$('#mt_n').value.trim()};let j;
+        if(edit){d.id=edit.id;j=await api('edu.matResubmit',{data:d})}else{d.courseId=$('#mt_c').value;j=await api('edu.matSubmit',{data:d})}
+        hrMsg('#mt_m','已送出，等關主審核','ok');setTimeout(()=>{if(EDU.sub==='mat')renderMat(box)},1200)}
+      catch(err){hrMsg('#mt_m',err.message,'err');busy(b,false)}
+    }
+  });
+  card.addEventListener('change',e=>{const d=e.target.dataset;if(d.mi!=null){ml[+d.mi].item=e.target.value;redraw()}});
+  card.addEventListener('input',e=>{const d=e.target.dataset;if(d.mp!=null){ml[+d.mp].price=e.target.value;const c=card.querySelector('.calc');if(c)c.innerHTML=`<div>用料成本<small>原價合計 ${tot().toLocaleString('zh-TW')} × ${Math.round(C().ratio*100)}%</small></div><b class="num">${money(tot()*C().ratio)}</b>`}if(d.mn!=null)ml[+d.mn].name=e.target.value});
+  $('#mt_mine').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const x=M.mine.find(y=>y.id===b.dataset.edit);renderMat(box,{id:x.id,courseId:x.courseId,length:x.length,lines:parse(x.items),note:x.note})});
+}
+async function renderMatReview(box,cid){
+  box.className='hrone';
+  box.innerHTML=eduBack(box)+`<section class="card"><h2>用料審核</h2><div class="fl"><label for="mr_c">課程</label><select id="mr_c"></select></div><div class="bigs" id="mr_s"></div><div class="msg" id="mr_m"></div><div id="mr_list"><div class="empty">載入中…</div></div></section>`;
+  eduBind(box);
+  let J,flt='待審核',rejectOpen=null;
+  const load=async c=>{try{J=await api('edu.matReview',{data:{courseId:c||''}});return true}catch(err){hrMsg('#mr_m',err.message,'err');$('#mr_list').innerHTML='';return false}};
+  if(!await load(cid)||EDU.sub!=='matReview')return;
+  const draw=()=>{
+    $('#mr_c').innerHTML=J.courses.length?J.courses.map(c=>`<option value="${esc(c.id)}"${J.course&&J.course.id===c.id?' selected':''}>${esc((c.date||'').slice(5).replace('-','/'))} ${esc(c.title)}${c.pending?'（待審核 '+c.pending+'）':''}</option>`).join(''):'<option>（還沒有課程）</option>';
+    if(!J.course){$('#mr_s').innerHTML='';$('#mr_list').innerHTML='<div class="empty">還沒有登記資料</div>';return}
+    const it=J.items,pend=it.filter(x=>x.status==='待審核');
+    $('#mr_s').innerHTML=`<div><b class="num">${pend.length}</b><span>待審核</span></div><div><b class="num">${it.filter(x=>x.status!=='退回').length} / ${J.regCount}</b><span>已登記人數</span></div><div><b class="num" style="font-size:20px">${money(J.approvedCost)}</b><span>已核准成本</span></div>`;
+    const F={'待審核':x=>x.status==='待審核','已核准':x=>x.status==='已核准','退回':x=>x.status==='退回','全部':()=>true};
+    const l=it.filter(F[flt]);
+    $('#mr_list').innerHTML=`<div class="chips" style="margin:12px 0">${Object.keys(F).map(k=>`<button type="button" data-f="${k}" aria-pressed="${k===flt}">${k} ${it.filter(F[k]).length}</button>`).join('')}</div>`+
+      (l.length?l.map(x=>`<div class="eitem"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(dn(x.name))}</b><span class="tag ${headTag(x.status)}">${esc(x.status)}</span></div>
+        <div class="meta">${esc(x.date)} · 耗材長度 ${esc(x.length)}</div>${x.items.split('；').map(y=>`<div class="mline"><span>${esc(y.replace(/\s\d+$/,'').replace('其他:','其他：'))}</span><span class="num">${esc((y.match(/\s(\d+)$/)||[])[1]||'')}</span></div>`).join('')}
+        <div class="mline" style="border-top:1px dashed var(--line);padding-top:6px"><span>用料成本</span><b class="num">${money(x.cost)}</b></div>${x.note?`<div class="meta">備註：${esc(x.note)}</div>`:''}${x.reason?`<div class="meta" style="color:var(--r)">退回原因：${esc(x.reason)}</div>`:''}
+        ${J.canAct&&x.status==='待審核'?(rejectOpen===x.id?`<div class="reup"><input data-rr placeholder="退回原因（必填）"><button type="button" class="no" data-rj="${esc(x.id)}">確定退回</button><button type="button" data-rc="1">取消</button></div>`:`<div class="acts"><button type="button" class="no" data-ro="${esc(x.id)}">退回</button><button type="button" class="ok" data-ap="${esc(x.id)}">核准</button></div>`):''}</div>`).join(''):'<div class="empty">沒有資料</div>')+
+      (J.missing.length?`<div class="sub" style="margin-top:14px"><b>還沒登記的學員：</b>${J.missing.map(m=>esc(m.disp)).join('、')}${J.canAct?'<button type="button" id="mr_rm" style="width:100%;margin-top:10px">寄提醒給未登記的學員</button>':''}</div>`:'');
+  };
+  draw();
+  $('#mr_c').onchange=async e=>{if(await load(e.target.value))draw()};
+  $('#mr_list').onclick=async e=>{
+    const b=e.target.closest('button');if(!b)return;hrMsg('#mr_m','');
+    if(b.dataset.f){flt=b.dataset.f;draw();return}
+    if(b.dataset.ro){rejectOpen=b.dataset.ro;draw();return}
+    if(b.dataset.rc){rejectOpen=null;draw();return}
+    if(b.id==='mr_rm'){busy(b,true,'寄送中…');try{const j=await api('edu.matRemind',{data:{courseId:J.course.id}});hrMsg('#mr_m','已寄提醒給 '+j.sent+' 位學員','ok')}catch(err){hrMsg('#mr_m',err.message,'err')}busy(b,false);return}
+    let d=null;
+    if(b.dataset.ap)d={id:b.dataset.ap,act:'approve'};
+    if(b.dataset.rj)d={id:b.dataset.rj,act:'reject',reason:b.parentElement.querySelector('[data-rr]').value.trim()};
+    if(!d)return;busy(b,true);
+    try{await api('edu.matAction',{data:d});rejectOpen=null;await load(J.course.id);draw();hrMsg('#mr_m',d.act==='approve'?'已核准':'已退回，已通知學員','ok')}catch(err){hrMsg('#mr_m',err.message,'err');busy(b,false)}
+  };
+}
+async function renderMatStats(box,month){
+  box.className='hrone';
+  box.innerHTML=eduBack(box)+`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">用料統計</h2><div style="display:flex;gap:8px"><select id="ms_m" aria-label="月份"></select><button type="button" id="ms_dl">下載明細</button></div></div><div class="hint" style="margin-top:6px">只算已核准的登記</div><div class="msg" id="ms_msg"></div><div id="ms_t"><div class="empty">載入中…</div></div></section>`;
+  eduBind(box);
+  let J;try{J=await api('edu.matStats',{data:{month:month||''}})}catch(err){hrMsg('#ms_msg',err.message,'err');$('#ms_t').innerHTML='';return}
+  if(EDU.sub!=='matStats')return;
+  $('#ms_m').innerHTML=(J.months.length?J.months:[J.month]).map(m=>`<option value="${esc(m)}"${m===J.month?' selected':''}>${esc(m.replace('-',' 年 '))} 月</option>`).join('');
+  $('#ms_t').innerHTML=J.rows.length?`<div class="scroll"><table class="tb"><thead><tr><th>課程</th><th class="r">登記筆數</th><th class="r">原價合計</th><th class="r">用料成本</th></tr></thead><tbody>${J.rows.map(r=>`<tr><td>${esc(r.course)}</td><td class="r num">${r.count}</td><td class="r num">${money(r.total)}</td><td class="r num"><b>${money(r.cost)}</b></td></tr>`).join('')}<tr><td><b>合計</b></td><td></td><td></td><td class="r num"><b>${money(J.sum)}</b></td></tr></tbody></table></div>`:'<div class="empty">這個月還沒有已核准的用料</div>';
+  $('#ms_m').onchange=e=>{EDU.sub='matStats';renderMatStats(box,e.target.value)};
+  $('#ms_dl').onclick=()=>{
+    const q=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
+    const rows=[['編號','登記日期','課程','姓名','身分','耗材長度','項目明細','原價合計','用料成本','審核人']].concat(J.detail.map(x=>[x.id,x.date,x.course,x.name,x.role,x.length,x.items,x.total,x.cost,x.reviewer]));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='上課用料_'+J.month+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  };
 }
 function renderCourseForm(box,c){
   box.className='hrgrid';
@@ -1456,7 +1815,7 @@ async function renderRoster(box,id){
       <div class="msg" id="rs_m"></div>
       <div class="scroll"><table class="tb"><thead><tr><th>#</th><th>姓名</th><th>店點</th><th>報名時間</th><th>狀態</th>${c.fee?'<th>繳費</th>':''}<th>出席</th></tr></thead><tbody>
       ${regs.length?regs.map((r,i)=>`<tr><td class="meta">${i+1}</td><td><b>${esc(dn(r.name))}</b></td><td>${esc(r.branch)}</td><td class="meta">${esc(r.at)}</td><td><span class="tag ${r.status==='候補'?'t-待審核':''}">${esc(r.status)}</span></td>
-        ${c.fee?`<td>${j.canPay?`<button type="button" class="pay ${r.pay==='已繳'?'paid':''}" data-p="${esc(r.id)}">${esc(r.pay||'未繳')}</button>`:esc(r.pay||'未繳')}</td>`:''}
+        ${c.fee?`<td>${j.canPay?`<button type="button" class="pay ${r.pay==='已繳'?'paid':''}" data-p="${esc(r.id)}">${esc(r.pay||'未繳')}</button>`:esc(r.pay||'未繳')}${r.proof?`<div class="meta" style="margin-top:4px"><a href="${esc(r.proof)}" target="_blank" rel="noopener">轉帳截圖</a>${r.last5?' · '+esc(r.last5):''}</div>`:''}</td>`:''}
         <td>${r.status!=='已報名'?'<span class="meta">—</span>':j.canMark?`<div class="att" style="display:flex;gap:6px"><button type="button" data-a="${esc(r.id)}" data-v="出席" aria-pressed="${r.attend==='出席'}">出席</button><button type="button" class="ab" data-a="${esc(r.id)}" data-v="缺席" aria-pressed="${r.attend==='缺席'}">缺席</button></div>`:esc(r.attend||'—')}</td></tr>`).join(''):`<tr><td colspan="7"><div class="empty">還沒有人報名</div></td></tr>`}
       </tbody></table></div>
       <div class="hint" style="margin-top:10px">這份名單主管、人事、教育、行政和講師都看得到。出席由行政、教育、人事或內部講師點選，會存在試算表「課程報名」分頁。</div></section>`;
