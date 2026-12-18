@@ -214,6 +214,11 @@ details.fu{margin-top:8px}details.fu summary{cursor:pointer;font-size:14px;font-
 .usage td .ubar{display:inline-block;width:70px;margin:0 8px 0 0;vertical-align:middle}
 .edits summary{cursor:pointer;font-size:13px;color:var(--mute)}.edits .ed{border-left:2px solid var(--line);padding:4px 0 4px 10px;margin-top:6px;font-size:13px}.edits s{color:var(--mute)}
 .chips4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wish{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding:14px 0}.wish:first-child{border-top:0}
+.vote{width:64px;min-height:66px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
+.vote svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vote b{font-size:18px;line-height:1}.vote span{font-size:11px;font-weight:500}
+.vote.on{background:var(--dark);border-color:var(--dark);color:#fff}.vote:disabled{opacity:.55}
+.wb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.wt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.wt b{font-size:16px;line-height:1.35}.wd{font-size:14px;line-height:1.5;white-space:pre-wrap}
 /* ===== 首頁圖示選單 ===== */
 .crumb{display:flex;align-items:center;gap:10px;margin-top:16px}
 .crumb button{min-height:36px;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:99px;padding:0 14px;font-size:14px}
@@ -460,12 +465,13 @@ function tileHTML(t){
 let eduCnt={head:0,mat:0,canReview:['edu','hr'].includes(S&&S.role)};
 const EDU_ICON={head:'<path d="M12 3c3.6 0 6 2.6 6 6.2 0 2.4-1 4.2-2.4 5.2V17H8.4v-2.6C7 13.4 6 11.6 6 9.2 6 5.6 8.4 3 12 3z"/><path d="M8.4 17v2.5h7.2V17M6 9c2.5.2 5-.8 6.5-3 1 1.6 3 2.7 5.5 3"/>',
   mat:'<path d="M9 3h6M10 3v5.5L5.5 18a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L14 8.5V3"/><path d="M7.5 14h9"/>',
+  wish:'<path d="M12 3.5l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>',
   rev:'<path d="M9 11.5l2 2 4-4"/><rect x="4" y="3.5" width="16" height="17" rx="2"/>',stat:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
-const EDU_TITLE={courses:'課程報名',head:'人頭請領',mat:'上課用料',headAdmin:'人頭對帳',matReview:'用料審核',matStats:'用料統計'};
+const EDU_TITLE={wish:'開課許願池',courses:'課程報名',head:'人頭請領',mat:'上課用料',headAdmin:'人頭對帳',matReview:'用料審核',matStats:'用料統計'};
 function eduTile(sub,ico,title,desc,n){return `<button type="button" class="tile" data-go="course" data-esub="${sub}">${n?`<em class="dot">${n}</em>`:''}<i><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg></i><span><b>${esc(title)}</b><small>${esc(desc)}</small></span></button>`}
 function eduSection(){
   const view=['edu','admin','hr'].includes(S.role);
-  const t=[eduTile('courses',ICON.course,'課程報名','內部課程、報名',courseNew),eduTile('head',EDU_ICON.head,'人頭請領','練習人頭'),eduTile('mat',EDU_ICON.mat,'上課用料','店內教育課程登記')];
+  const t=[eduTile('courses',ICON.course,'課程報名','內部課程、報名',courseNew),eduTile('wish',EDU_ICON.wish,'開課許願池','許願、投票想上的課'),eduTile('head',EDU_ICON.head,'人頭請領','練習人頭'),eduTile('mat',EDU_ICON.mat,'上課用料','店內教育課程登記')];
   if(view)t.push(eduTile('headAdmin',EDU_ICON.rev,'人頭對帳',S.role==='admin'?'查帳、下載':'對帳、發放',eduCnt.head));
   if(eduCnt.canReview)t.push(eduTile('matReview',EDU_ICON.rev,'用料審核',S.role==='admin'?'查看登記':'審核用料登記',eduCnt.mat));
   if(view)t.push(eduTile('matStats',EDU_ICON.stat,'用料統計','每月用料成本'));
@@ -1510,6 +1516,7 @@ async function renderEdu(box,sub){
   if(sub==='mat')return renderMat(box);
   if(sub==='matReview')return renderMatReview(box);
   if(sub==='matStats')return renderMatStats(box);
+  if(sub==='wish')return renderWish(box);
   box.className='hrone';
   const view=['edu','admin','hr'].includes(S.role);
   const t=(id,ico,title,sub2,n)=>`<button type="button" class="tile" data-esub="${id}">${n?`<em class="dot">${n}</em>`:''}<i><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg></i><span><b>${esc(title)}</b><small>${esc(sub2)}</small></span></button>`;
@@ -1534,6 +1541,72 @@ async function renderEdu(box,sub){
     EDU.mat=m;if(tab!=='course'||EDU.sub!=='home')return;
     draw(h?(h.isOp?h.stats.check+h.stats.give:0):0,m.pending,m.canReview);
   }catch(_){}
+}
+
+
+/* ---------- 開課許願池 ---------- */
+async function renderWish(box){
+  box.className='hrone';
+  box.innerHTML=`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">開課許願池</h2><button type="button" class="pri" id="wi_new" style="width:auto;margin:0;padding:0 16px">＋ 我要許願</button></div>
+    <div class="hint" style="margin:6px 0 12px">想上什麼課都可以許願；看到想上的就按「我想上」，人數多的教育會優先安排。</div>
+    <div id="wi_form" hidden></div><div class="chips" id="wi_ch"></div><div class="msg" id="wi_m"></div><div id="wi_list"><div class="empty">載入中…</div></div></section>`;
+  let L=[],canM=false,flt='熱門',noteOpen=null;
+  try{const j=await api('wish.list');L=j.list;canM=j.canManage}catch(err){hrMsg('#wi_m',err.message,'err');$('#wi_list').innerHTML='';return}
+  if(EDU.sub!=='wish')return;
+  const ST={'規劃中':'t-已叫貨','已開課':'t-已放行','不開':'t-已退回','許願中':''};
+  const F={'熱門':x=>x.status==='許願中'||x.status==='規劃中','最新':x=>x.status==='許願中'||x.status==='規劃中','規劃中':x=>x.status==='規劃中','已開課':x=>x.status==='已開課'};
+  if(canM)F['不開']=x=>x.status==='不開';
+  const draw=()=>{
+    $('#wi_ch').innerHTML=Object.keys(F).map(k=>`<button type="button" data-f="${k}" aria-pressed="${k===flt}">${k}${['熱門','最新'].includes(k)?'':' '+L.filter(F[k]).length}</button>`).join('');
+    let l=L.filter(F[flt]);
+    l=flt==='最新'?l.slice().sort((a,b)=>b.id.localeCompare(a.id)):l.slice().sort((a,b)=>b.count-a.count||b.id.localeCompare(a.id));
+    $('#wi_list').innerHTML=l.length?l.map(w=>{
+      const open=w.status==='許願中'||w.status==='規劃中';
+      const vb=`<button type="button" class="vote${w.mine?' on':''}" data-v="${esc(w.id)}" ${open?'':'disabled'} aria-pressed="${w.mine}" aria-label="我想上，目前 ${w.count} 人"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></svg><b class="num">${w.count}</b><span>${w.mine?'已參加':'我想上'}</span></button>`;
+      const adm=canM?(noteOpen===w.id?`<div class="reup"><input data-wn placeholder="說明（選填），例如：預計 2 月開課" value="${esc(w.note)}"><button type="button" data-ws="${esc(w.id)}" data-st="規劃中">規劃中</button><button type="button" class="no" data-ws="${esc(w.id)}" data-st="不開">不開</button><button type="button" data-ws="${esc(w.id)}" data-st="許願中">改回許願中</button><button type="button" class="no" data-ws="${esc(w.id)}" data-st="已刪除">刪除</button><button type="button" data-wc="1">取消</button></div>`
+        :`<div class="acts" style="margin-top:8px">${w.status!=='已開課'?`<button type="button" data-wo="${esc(w.id)}">改狀態</button><button type="button" class="ok" data-wk="${esc(w.id)}">轉成課程</button>`:''}</div>`):'';
+      return `<div class="wish"><div>${vb}</div><div class="wb"><div class="wt"><b>${esc(w.title)}</b>${w.status!=='許願中'?`<span class="tag ${ST[w.status]||''}">${esc(w.status)}</span>`:''}</div>
+        ${w.desc?`<div class="wd">${esc(w.desc)}</div>`:''}${w.teacher?`<div class="meta">推薦講師：${esc(w.teacher)}</div>`:''}
+        <div class="meta">${esc(w.cat)} · ${esc(w.byDisp)} 許願 · ${esc(w.date)}</div>
+        ${w.note?`<div class="meta" style="color:var(--ink)">教育說明：${esc(w.note)}</div>`:''}
+        ${w.status==='已開課'?`<button type="button" class="tlink" data-go-course="1" style="font-size:14px">已開課，去報名 ›</button>`:''}
+        ${w.count?`<details class="desc"><summary>${w.count} 人想上</summary><div class="meta">${w.voters.map(esc).join('、')}</div></details>`:''}${adm}</div></div>`}).join(''):`<div class="empty">${flt==='已開課'?'還沒有從許願池開的課':'還沒有願望，來許第一個吧！'}</div>`;
+  };
+  draw();
+  const sim=t=>{t=t.replace(/\s/g,'');if(t.length<2)return [];const bg=s=>{const a=new Set();for(let i=0;i<s.length-1;i++)a.add(s.slice(i,i+2));return a};const A=bg(t);
+    return L.filter(w=>w.status==='許願中'||w.status==='規劃中').map(w=>{const B=bg(w.title.replace(/\s/g,''));let n=0;A.forEach(x=>{if(B.has(x))n++});return [w,n/Math.max(1,Math.min(A.size,B.size))]}).filter(x=>x[1]>=.5).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])};
+  $('#wi_new').onclick=()=>{
+    const f=$('#wi_form');if(!f.hidden){f.hidden=true;return}
+    f.hidden=false;
+    f.innerHTML=`<div class="sub" style="margin-bottom:14px"><div class="fl"><label for="wi_t">想上的課程</label><input id="wi_t" maxlength="60" placeholder="例如：韓系空氣感燙髮"></div>
+      <div id="wi_sim"></div>
+      <div class="fl"><span class="lb">類別</span><div class="lens chips4" data-chips="wi_c">${['技術','銷售','經營','其他'].map(c=>`<button type="button" data-chip="${c}" aria-pressed="${c==='技術'}">${c}</button>`).join('')}</div><input type="hidden" id="wi_c" value="技術"></div>
+      <div class="fl"><label for="wi_d">想學什麼 <small>選填</small></label><textarea id="wi_d" maxlength="300"></textarea></div>
+      <div class="fl"><label for="wi_r">推薦講師 <small>選填</small></label><input id="wi_r" maxlength="40" placeholder="例如：Jason 老師、外聘講師"></div>
+      <button type="button" class="pri" id="wi_go">送出願望</button><div class="hint" style="text-align:center">送出後自己也算 1 票；大家都看得到是誰許的願</div></div>`;
+    $('#wi_t').focus();
+  };
+  $('#wi_form').addEventListener('input',e=>{if(e.target.id!=='wi_t')return;const s=sim(e.target.value);$('#wi_sim').innerHTML=s.length?`<div class="okbox" style="background:var(--soft);color:var(--ink)">已經有類似的願望，可以直接投一票：${s.map(w=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>「${esc(w.title)}」${w.count} 人想上</span>${w.mine?'<span class="meta">已參加</span>':`<button type="button" data-v="${esc(w.id)}" style="flex:none;min-height:36px">我也想上</button>`}</div>`).join('')}</div>`:''});
+  const vote=async(id,b)=>{busy(b,true,'…');try{const j=await api('wish.vote',{data:{id}});L=L.map(x=>x.id===id?j.item:x);draw();if($('#wi_t'))$('#wi_t').dispatchEvent(new Event('input',{bubbles:true}))}catch(err){hrMsg('#wi_m',err.message,'err');busy(b,false)}};
+  $('#wi_form').addEventListener('click',async e=>{
+    const ch=e.target.closest('[data-chip]');if(ch){const w=ch.closest('[data-chips]');w.querySelectorAll('[data-chip]').forEach(x=>x.setAttribute('aria-pressed',x===ch?'true':'false'));$('#wi_c').value=ch.dataset.chip;return}
+    const vb=e.target.closest('[data-v]');if(vb){vote(vb.dataset.v,vb);return}
+    if(e.target.id==='wi_go'){const b=e.target;busy(b,true,'送出中…');
+      try{await api('wish.add',{data:{title:$('#wi_t').value.trim(),cat:$('#wi_c').value,desc:$('#wi_d').value.trim(),teacher:$('#wi_r').value.trim()}});
+        $('#wi_form').hidden=true;hrMsg('#wi_m','已許願！大家看到就可以投票','ok');flt='最新';const j=await api('wish.list');L=j.list;draw()}
+      catch(err){hrMsg('#wi_m',err.message,'err');busy(b,false)}}
+  });
+  $('#wi_ch').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;draw()}};
+  $('#wi_list').onclick=async e=>{
+    const b=e.target.closest('button');if(!b)return;hrMsg('#wi_m','');
+    if(b.dataset.v){vote(b.dataset.v,b);return}
+    if(b.dataset.goCourse){renderEdu(box,'courses');return}
+    if(b.dataset.wo){noteOpen=b.dataset.wo;draw();return}
+    if(b.dataset.wc){noteOpen=null;draw();return}
+    if(b.dataset.wk){const w=L.find(x=>x.id===b.dataset.wk);CR.prefill={title:w.title,desc:(w.desc?w.desc+'\n':'')+(w.teacher?'推薦講師：'+w.teacher:''),wishId:w.id,count:w.count};EDU.sub='courses';if($('#crumbT'))$('#crumbT').textContent='開設新課程';renderCourseForm(box,null);return}
+    if(b.dataset.ws){busy(b,true);try{const j=await api('wish.status',{data:{id:b.dataset.ws,status:b.dataset.st,note:b.parentElement.querySelector('[data-wn]').value.trim()}});
+      L=j.item.status==='已刪除'?L.filter(x=>x.id!==j.item.id):L.map(x=>x.id===j.item.id?j.item:x);noteOpen=null;draw();hrMsg('#wi_m','已更新','ok')}catch(err){hrMsg('#wi_m',err.message,'err');busy(b,false)}}
+  };
 }
 
 /* ---------- 人頭請領 ---------- */
@@ -1747,11 +1820,12 @@ async function renderMatStats(box,month){
 }
 function renderCourseForm(box,c){
   box.className='hrgrid';
-  const v=c||{teacherType:'外部講師',waitlist:true,pay:'薪資扣款',cap:20,start:'10:00',end:'17:00'};
+  const pre=!c&&CR.prefill?CR.prefill:null;
+  const v=c||Object.assign({teacherType:'外部講師',waitlist:true,pay:'薪資扣款',cap:20,start:'10:00',end:'17:00'},pre||{});
   const opt=(arr,cur)=>arr.map(o=>`<option${o===cur?' selected':''}>${esc(o)}</option>`).join('');
   box.innerHTML=`<form class="card" id="cf" novalidate>
     <button type="button" class="back" id="cf_back">← 回課程列表</button>
-    <h2>${c?'編輯課程':'開設新課程'}</h2>
+    <h2>${c?'編輯課程':'開設新課程'}</h2>${pre?`<div class="okbox" style="background:var(--soft);color:var(--ink)">從許願池「${esc(pre.title)}」開課：發布後會寄信通知 ${pre.count} 位想上的人</div>`:''}
     <div class="fl"><label for="cf_title">課程名稱 <small>必填</small></label><input id="cf_title" maxlength="80" value="${esc(v.title||'')}" placeholder="例如：韓系層次剪髮實作"></div>
     <div class="g2"><div class="fl"><label for="cf_cat">類別</label><select id="cf_cat">${opt(['技術課程','教育訓練','新人培訓','講座','其他'],v.cat||'技術課程')}</select></div>
     <div class="fl"><label for="cf_place">地點 <small>必填</small></label><input id="cf_place" maxlength="80" value="${esc(v.place||'')}"></div></div>
@@ -1787,7 +1861,7 @@ function renderCourseForm(box,c){
   const syncT=()=>{$('#cf_tmailBox').hidden=tt==='內部同事';$('#cf_thint').textContent=tt==='內部同事'?'內部講師用自己的帳號登入，就能在「課程」看到這堂課的名單和點出席（名字要和帳號一樣）。':'';document.querySelectorAll('[data-tt]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tt===tt)))};
   syncT();
   document.querySelectorAll('[data-tt]').forEach(b=>b.addEventListener('click',()=>{tt=b.dataset.tt;syncT()}));
-  $('#cf_back').addEventListener('click',()=>renderCourses(box));
+  $('#cf_back').addEventListener('click',()=>{const w=CR.prefill;CR.prefill=null;if(w)renderEdu(box,'wish');else renderCourses(box)});
   const collect=()=>({title:$('#cf_title').value.trim(),cat:$('#cf_cat').value,place:$('#cf_place').value.trim(),teacherType:tt,teacher:$('#cf_teacher').value.trim(),
     teacherEmail:tt==='外部講師'?$('#cf_tmail').value.trim():'',date:$('#cf_date').value,start:$('#cf_start').value,end:$('#cf_end').value,cap:+$('#cf_cap').value||0,
     deadline:$('#cf_dl').value,waitlist:$('#cf_wl').value==='1',fee:+$('#cf_fee').value||0,pay:$('#cf_pay').value,subsidy:+$('#cf_sub').value||0,desc:$('#cf_desc').value.trim()});
@@ -1796,7 +1870,7 @@ function renderCourseForm(box,c){
     if(!data.title||!data.place||!data.teacher||!data.date||!data.deadline||!data.start||!data.end||!data.cap){hrMsg('#cf_m','請把必填欄位、時間、名額和截止日填完整','err');return}
     if(data.deadline>data.date){hrMsg('#cf_m','報名截止日不能晚於上課日期','err');return}
     busy(btn,true,'儲存中…');
-    try{const j=await api('course.save',{data:{id:c?c.id:'',course:data,publish,notify:$('#cf_notify')?$('#cf_notify').checked:false}});
+    try{const j=await api('course.save',{data:{id:c?c.id:'',course:data,publish,notify:$('#cf_notify')?$('#cf_notify').checked:false,wishId:pre?pre.wishId:''}});CR.prefill=null;
       const mm=mailMsg(j.mail),bad=j.mail&&(j.mail.failed||!j.mail.total);
       hrMsg('#cf_m',(publish?'已發布。':'已儲存。')+mm,bad?'err':'ok');CR.list=[];if(!bad)setTimeout(()=>renderCourses(box),900)}
     catch(err){hrMsg('#cf_m',err.message,'err');busy(btn,false)}
