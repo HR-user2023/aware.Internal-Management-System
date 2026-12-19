@@ -335,7 +335,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'NT$ '+Math.round(Number(n)||0).toLocaleString('zh-TW');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let S={},tab='claim',rows=[],filter='全部',file=null,confirmDel=null,len='',mlines=[],blines=[],editId=null,editFile='';
+let S={},tab='claim',rows=[],filter='全部',file=null,confirmDel=null,len='',bkind='產品',mlines=[],blines=[],editId=null,editFile='';
 try{S=JSON.parse(localStorage.getItem('appSession3')||'{}');tab=localStorage.getItem('appTab2')||'claim'}catch(_){}
 const C=()=>S.cfg||{prices:{},ratio:.1,vendors:[],sizes:[]};
 
@@ -363,7 +363,7 @@ const FORMS={
     detail:c=>c.items.replace(/ (\d+)(?=；|$)/g,(m,p)=>' '+Number(p).toLocaleString('zh-TW'))+'　原價合計 '+money(c.total)},
   buy:{name:'員購',start:'待叫貨',ok:'已叫貨',done:'已領料',short:'缺貨',approver:'admin',okBtn:'已叫貨',doneBtn:'完成領料',unit:'count',
     flow:[['送出','夥伴'],['叫貨','行政'],['完成領料','行政']],
-    fields:[{k:'vendor',l:'廠商',t:'vendor',full:1}],lines:'buy',after:[{k:'desc',l:'備註',t:'area',opt:1,ph:'例如：顏色、香味'}],
+    fields:[],lines:'buy',after:[{k:'desc',l:'備註',t:'area',opt:1,ph:'例如：顏色、香味'}],
     title:c=>c.vendor,meta:c=>c.created.slice(0,10),detail:c=>c.items+(c.desc?'　備註：'+c.desc:'')}
 };
 /* 分頁：key 是表單，review=true 表示審核模式 */
@@ -538,7 +538,7 @@ function buildForm(){
   const f=F();
   $('#fields').innerHTML=f.fields.map(fieldHTML).join('');
   f.fields.forEach(x=>{if(x.def){const el=$('#f_'+x.k);if(x.t==='check')el.checked=!!x.def();else el.value=x.def()}});
-  len='';mlines=[{item:Object.keys(C().prices)[0]||'其他',name:'',price:''}];blines=[{name:'',size:C().sizes[0]||'',qty:1}];
+  len='';bkind='產品';mlines=[{item:Object.keys(C().prices)[0]||'其他',name:'',price:''}];blines=[{name:'',size:C().sizes[0]||'',qty:1}];
   renderExtra();
   if(tab==='claim'){try{const b=JSON.parse(localStorage.getItem('bank:'+S.name)||'null');if(b){$('#f_bank').value=b.bank||'';$('#f_accName').value=b.accName||'';$('#f_accNo').value=b.accNo||''}}catch(_){}}
   $('#fileBox').hidden=!f.file;$('#fileL').innerHTML=f.noReview?'作品照片 <small>關係選「模特」時必填</small>':esc(f.file||'')+' <small>選填，可拍照或上傳 PDF</small>';
@@ -549,9 +549,25 @@ function buildForm(){
 function renderExtra(){
   const f=F();let h='';
   if(f.note)h+=`<div class="calc"><span>${esc(f.note)}</span></div>`;
-  if(f.lines==='model'){
-    const items=Object.keys(C().prices).concat(['其他']);
-    h+=`<div class="fl"><span class="lb">耗材長度</span><div class="lens">${['S','M','L','XL'].map(s=>`<button type="button" data-len="${s}" aria-pressed="${len===s}">${s}</button>`).join('')}</div></div>`;
+  if(f.lines==='model')h+=svcHTML('耗材成本');
+  if(f.lines==='buy'){
+    h+=`<div class="fl"><span class="lb">要買什麼</span><div class="lens" style="grid-template-columns:1fr 1fr">${[['產品','產品'],['服務','公司服務']].map(([k,l])=>`<button type="button" data-bk="${k}" aria-pressed="${bkind===k}">${l}</button>`).join('')}</div>${bkind==='服務'?'<div class="hint" style="margin-top:6px">例如夥伴幫你染髮，收價目表原價的 '+Math.round(C().ratio*100)+'%</div>':''}</div>`;
+    if(bkind==='服務')h+=svcHTML('應付金額','髮長');
+    else{h+=fieldHTML({k:'vendor',l:'廠商',t:'vendor',full:1});
+    h+=blines.map((l,i)=>`<div class="bl"><div class="lh"><span>品項 ${i+1}</span>${blines.length>1?`<button type="button" class="x" data-bx="${i}" aria-label="移除" style="min-height:24px">×</button>`:''}</div>
+      <input data-bn="${i}" placeholder="例如：洗髮精" value="${esc(l.name)}">
+      <div class="g2" style="margin-top:10px"><div class="fl" style="margin:0"><span class="lb">大小</span><select data-bs="${i}">${C().sizes.map(s=>`<option${s===l.size?' selected':''}>${esc(s)}</option>`).join('')}</select></div>
+      <div class="fl" style="margin:0"><span class="lb">數量</span><div class="qty"><button type="button" data-bq="${i}" data-d="-1" aria-label="減少">−</button><input data-bqv="${i}" class="num" type="number" min="1" value="${l.qty}" aria-label="數量"><button type="button" data-bq="${i}" data-d="1" aria-label="增加">＋</button></div></div></div></div>`).join('')+
+      `<button type="button" class="add" id="addB">＋ 新增品項</button>`;}
+    h+=(f.after||[]).map(x=>fieldHTML(bkind==='服務'&&x.k==='desc'?Object.assign({},x,{ph:'例如：哪位夥伴幫忙做、染的顏色'}):x)).join('');
+  }
+  const keep={};document.querySelectorAll('#extra [id^=f_]').forEach(el=>keep[el.id]=el.value);
+  $('#extra').innerHTML=h;
+  Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});
+}
+function svcHTML(lab,ll){
+    let h='';const items=Object.keys(C().prices).concat(['其他']);
+    h+=`<div class="fl"><span class="lb">${ll||'耗材長度'}</span><div class="lens">${['S','M','L','XL'].map(s=>`<button type="button" data-len="${s}" aria-pressed="${len===s}">${s}</button>`).join('')}</div></div>`;
     h+=`<div class="lines"><div class="lh"><span>項目</span><span style="padding-right:44px">原價</span></div>`+mlines.map((l,i)=>{
       const other=l.item==='其他',p=other?'':priceOf(l.item);
       return `<div class="ln"><div class="lrow"><select data-mi="${i}" aria-label="項目">${items.map(o=>`<option${o===l.item?' selected':''}>${esc(o)}</option>`).join('')}</select>
@@ -559,27 +575,17 @@ function renderExtra(){
         <button type="button" class="x" data-mx="${i}" aria-label="移除">×</button></div>
         ${other?`<input data-mn="${i}" placeholder="請寫上項目名稱" value="${esc(l.name)}" style="margin-top:8px">`:''}</div>`}).join('')+
       `<button type="button" class="add" id="addM">＋ 新增項目</button><div class="hint">原價依試算表「價目表」自動帶入；選「其他」時自己填名稱和原價</div></div>`;
-    const tot=mtotal();
-    h+=`<div class="calc"><div>耗材成本<small>原價合計 ${tot.toLocaleString('zh-TW')} × ${Math.round(C().ratio*100)}%</small></div><b class="num">${money(tot*C().ratio)}</b></div>`;
-  }
-  if(f.lines==='buy'){
-    h+=blines.map((l,i)=>`<div class="bl"><div class="lh"><span>品項 ${i+1}</span>${blines.length>1?`<button type="button" class="x" data-bx="${i}" aria-label="移除" style="min-height:24px">×</button>`:''}</div>
-      <input data-bn="${i}" placeholder="例如：洗髮精" value="${esc(l.name)}">
-      <div class="g2" style="margin-top:10px"><div class="fl" style="margin:0"><span class="lb">大小</span><select data-bs="${i}">${C().sizes.map(s=>`<option${s===l.size?' selected':''}>${esc(s)}</option>`).join('')}</select></div>
-      <div class="fl" style="margin:0"><span class="lb">數量</span><div class="qty"><button type="button" data-bq="${i}" data-d="-1" aria-label="減少">−</button><input data-bqv="${i}" class="num" type="number" min="1" value="${l.qty}" aria-label="數量"><button type="button" data-bq="${i}" data-d="1" aria-label="增加">＋</button></div></div></div></div>`).join('')+
-      `<button type="button" class="add" id="addB">＋ 新增品項</button>`;
-    h+=(f.after||[]).map(fieldHTML).join('');
-  }
-  const keep={};document.querySelectorAll('#extra [id^=f_]').forEach(el=>keep[el.id]=el.value);
-  $('#extra').innerHTML=h;
-  Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});
+    h+=`<div class="calc" id="mcalc">${calcIn(lab)}</div>`;
+    return h;
 }
+const calcIn=lab=>{const tot=mtotal();return `<div>${lab}<small>原價合計 ${tot.toLocaleString('zh-TW')} × ${Math.round(C().ratio*100)}%</small></div><b class="num">${money(tot*C().ratio)}</b>`};
 function priceOf(item){const p=C().prices[item];if(!p)return 0;return p[len]||p.S||p.M||p.L||p.XL||0}
 function mtotal(){return mlines.reduce((t,l)=>t+(l.item==='其他'?(+l.price||0):(len?priceOf(l.item):0)),0)}
 
 $('#extra').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.len){len=b.dataset.len;renderExtra()}
+  else if(b.dataset.bk){bkind=b.dataset.bk;renderExtra()}
   else if(b.id==='addM'){mlines.push({item:Object.keys(C().prices)[0]||'其他',name:'',price:''});renderExtra()}
   else if(b.dataset.mx!=null){mlines.splice(+b.dataset.mx,1);if(!mlines.length)mlines.push({item:'其他',name:'',price:''});renderExtra()}
   else if(b.id==='addB'){blines.push({name:'',size:C().sizes[0]||'',qty:1});renderExtra()}
@@ -593,7 +599,7 @@ $('#extra').addEventListener('change',e=>{
 });
 $('#extra').addEventListener('input',e=>{
   const t=e.target,d=t.dataset;
-  if(d.mp!=null){mlines[+d.mp].price=t.value;const tot=mtotal();const c=$('#extra .calc:last-child');if(c)c.innerHTML=`<div>耗材成本<small>原價合計 ${tot.toLocaleString('zh-TW')} × ${Math.round(C().ratio*100)}%</small></div><b class="num">${money(tot*C().ratio)}</b>`}
+  if(d.mp!=null){mlines[+d.mp].price=t.value;const c=$('#mcalc');if(c)c.innerHTML=calcIn(tab==='buy'?'應付金額':'耗材成本')}
   if(d.mn!=null)mlines[+d.mn].name=t.value;
   if(d.bn!=null)blines[+d.bn].name=t.value;
   if(d.bqv!=null)blines[+d.bqv].qty=t.value;
@@ -721,7 +727,7 @@ function collect(){
   const f=F(),d={};
   f.fields.concat(f.after||[]).forEach(x=>{if(x.t==='sec'||x.local)return;const el=$('#f_'+x.k);if(!el)return;d[x.k]=x.t==='check'?(el.checked?'是':'否'):el.value.trim()});
   if(f.lines==='model'){d.length=len;d.lines=mlines.map(l=>({item:l.item,name:l.name.trim(),price:l.price}))}
-  if(f.lines==='buy')d.lines=blines.map(l=>({name:l.name.trim(),size:l.size,qty:l.qty}));
+  if(f.lines==='buy'){d.kind=bkind;if(bkind==='服務'){d.length=len;d.lines=mlines.map(l=>({item:l.item,name:l.name.trim(),price:l.price}))}else{d.vendor=$('#f_vendor').value;d.lines=blines.map(l=>({name:l.name.trim(),size:l.size,qty:l.qty}))}}
   return d;
 }
 $('#form').addEventListener('submit',async e=>{
@@ -732,11 +738,11 @@ $('#form').addEventListener('submit',async e=>{
     const v=d[x.k];
     if((x.t==='money'||x.t==='num')?!(+v>0):!v){say('請填寫「'+x.l+'」','err');const el=$('#f_'+x.k);el&&el.focus();return}
   }
-  if(f.lines==='model'){
+  if(f.lines==='model'||(f.lines==='buy'&&bkind==='服務')){
     if(!len){say('請選耗材長度','err');return}
     for(const l of d.lines){if(l.item==='其他'&&(!l.name||!(+l.price>0))){say('選「其他」時請填項目名稱和原價','err');return}}
   }
-  if(f.lines==='buy'){for(const l of d.lines){if(!l.name){say('請填品項名稱','err');return}}}
+  if(f.lines==='buy'&&bkind==='產品'){if(!d.vendor){say('請選廠商','err');return}for(const l of d.lines){if(!l.name){say('請填品項名稱','err');return}}}
   if(tab==='leave'&&d.end<d.start){say('結束日期不能早於開始日期','err');return}
   if(f.noReview&&d.rel==='模特'&&!file&&!(editId&&editFile)){say('關係選「模特」時，請上傳作品照片','err');return}
   const btn=$('#submit');btn.disabled=true;say('送出中，請稍候…');
