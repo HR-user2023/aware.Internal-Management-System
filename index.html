@@ -224,6 +224,8 @@ details.fu{margin-top:8px}details.fu summary{cursor:pointer;font-size:14px;font-
 .dzinfo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.dzinfo div{background:var(--soft);border-radius:12px;padding:10px 12px}.dzinfo small{display:block;font-size:12px;color:var(--muted,#5f5f63)}.dzinfo b{font-size:16px}
 @media(max-width:560px){.dzinfo{grid-template-columns:1fr 1fr}}
 .hcn{background:none;border:0;padding:4px 8px;min-height:0;font:inherit;font-family:inherit;font-size:16px;cursor:pointer;border-radius:8px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.hcn:hover{background:var(--soft)}.hcn.b{font-weight:700}
+
+.hcb{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}.hcbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
 tr.tot td{border-top:2px solid var(--dark);background:var(--soft)}
 .dzinfo small+b+small,.dzinfo b+small{margin-top:2px}
 /* ===== 首頁圖示選單 ===== */
@@ -1326,7 +1328,7 @@ async function renderEmpDetail(box,id){
         <div><b class="num">${A&&A.eligible?esc(dd(A.current.remaining).replace(' 天','')):'—'}</b><span>特休剩餘（天）</span></div>
         <div><b class="num" style="font-size:20px">${A&&A.eligible?esc(A.current.periodEnd):(A&&A.nextEligibleDate?esc(A.nextEligibleDate)+' 起':'—')}</b><span>${A&&A.eligible?'特休到期日':'可請特休'}</span></div>
         <div><b class="num" style="font-size:20px">${esc(d.account?d.account.role:'—')}</b><span>登入身分</span></div></div>
-      ${d.probation?`<div class="sub" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>試用期至 ${esc(d.probation.end)}</b><div class="meta">${d.probation.daysLeft<0?'已到期，請完成考核':'剩 '+d.probation.daysLeft+' 天'}；到期前 15 天會 Email 提醒人事</div></div><button type="button" class="ok" id="ep_pass">考核通過，轉正職</button></div>`:''}
+      ${d.probation?`<div class="sub" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>試用期至 ${esc(d.probation.end)}</b>${d.probation.extended?` <span class="tag t-待審核">已延長 ${d.probation.extended} 個月</span>`:''}<div class="meta">${d.probation.daysLeft<0?'已到期，請完成考核':'剩 '+d.probation.daysLeft+' 天'}；到期前 15 天會 Email 提醒人事</div></div><div class="acts" style="margin:0"><button type="button" id="ep_ext">延長試用 1 個月</button><button type="button" class="ok" id="ep_pass">考核通過，轉正職</button></div></div>`:''}
       ${!E.resignDate&&/技術師/.test(E.position||'')?`<div class="sub" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>轉為新秀設計師</b><button type="button" id="ep_open">展開</button></div><form id="ep_f" hidden novalidate style="margin-top:10px"><div class="g2">
         <div class="fl"><label for="ep_s">起始日 <small>必填</small></label><input id="ep_s" type="date"></div><div class="fl"><label for="ep_ce">合約結束日</label><input id="ep_ce" type="date"></div>
         <div class="fl"><label for="ep_g">保障薪資（每月）</label><input id="ep_g" inputmode="numeric" placeholder="例如：32000"></div><div class="fl"><label for="ep_ge">保障結束日</label><input id="ep_ge" type="date"></div>
@@ -1358,6 +1360,7 @@ async function renderEmpDetail(box,id){
       <div class="msg" id="ed_m"></div>
       <div id="ed_recs">${(d.records||[]).length?d.records.map(r=>leaveItem(r,r.status==='已核准'?`<input placeholder="銷假原因（選填）" data-cn="${esc(r.id)}"><button type="button" class="done" data-c="${esc(r.id)}">銷假</button>`:'')).join(''):'<div class="empty">沒有請假紀錄</div>'}</div>`:'<h2>說明</h2><p class="hint">填好後按「新增員工」。特休會依到職日自動計算。</p><p class="hint">儲存後會自動在「帳號」分頁建立登入帳號，這位同事用自己的名字登入、第一次設定密碼。</p>'}</section>`;
   $('#ef_back').addEventListener('click',()=>renderEmpList(box));
+  if($('#ep_ext'))$('#ep_ext').addEventListener('click',async e=>{const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定延長 1 個月？';return}busy(b,true);try{await api('hr.extendProbation',{data:{nationalId:E.nationalId}});renderEmpDetail(box,id)}catch(err){alert(err.message);busy(b,false)}});
   if($('#ep_pass'))$('#ep_pass').addEventListener('click',async e=>{const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='確定轉正職？';return}busy(b,true);try{await api('hr.passProbation',{data:{nationalId:E.nationalId}});delete MEMO.emps;renderEmpDetail(box,id)}catch(err){alert(err.message);busy(b,false)}});
   if($('#ep_open')){$('#ep_open').addEventListener('click',e=>{const f=$('#ep_f');f.hidden=!f.hidden;e.target.textContent=f.hidden?'展開':'收起'});dzSegBind($('#ep_f'));
     $('#ep_f').addEventListener('submit',async e=>{e.preventDefault();const b=$('#ep_b'),msg=t=>{let m=$('#ep_m');if(!m){m=document.createElement('div');m.id='ep_m';m.className='msg';$('#ep_f').appendChild(m)}hrMsg('#ep_m',t,'err')};
@@ -1562,12 +1565,14 @@ function renderDzDetail(box,x){
 
 
 /* ---------- 人數統計（只有人事）---------- */
+let CNT_B='';
 async function renderCount(box,date){
   box.className='hrone';
   box.innerHTML=`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">人數統計 <span class="tag" style="vertical-align:middle">只有人事看得到</span></h2>
     <div style="display:flex;gap:8px;align-items:center"><label for="hc_d" class="meta">統計日期</label><input id="hc_d" type="date" value="${esc(date||today())}" style="width:auto"><button type="button" id="hc_dl">下載</button></div></div>
     <div class="bigs" id="hc_big" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px"></div>
     <div class="msg" id="hc_m"></div><div class="scroll" id="hc_t"><div class="empty">載入中…</div></div><div id="hc_who"></div>
+    <h3 class="h3" style="margin-top:22px">各店點人員清單</h3><div class="chips" id="hc_bc"></div><div class="scroll" id="hc_list"></div>
     <div class="hint" style="margin-top:12px">員工算「在職」的人，職位用員工資料的「職位」欄；設計師算「合作中」的人，分「設計師」「新秀設計師」。點表格裡的數字，可以看是哪些人。</div></section>`;
   let j;try{j=await api('dz.headcount',{data:{date:date||today()}})}catch(err){hrMsg('#hc_m',err.message,'err');$('#hc_t').innerHTML='';return}
   if(T().kind!=='count')return;
@@ -1582,10 +1587,20 @@ async function renderCount(box,date){
     <tr class="tot"><td><b>全公司</b></td>${pos.map(p=>c('',p,1)).join('')}${c('','',1)}</tr></tbody></table>`:'<div class="empty">這一天沒有人</div>';
   $('#hc_t').onclick=e=>{const b=e.target.closest('.hcn');if(!b)return;const l=L.filter(x=>(!b.dataset.b||x.branch===b.dataset.b)&&(!b.dataset.p||x.pos===b.dataset.p));
     $('#hc_who').innerHTML=`<div class="sub" style="margin-top:12px"><b>${esc(b.dataset.b||'全公司')}${b.dataset.p?'・'+esc(b.dataset.p):''}（${l.length} 人）</b><div style="margin-top:6px;line-height:1.9">${l.map(x=>esc(x.nick&&x.nick!==x.name?x.nick+'（'+x.name+'）':x.name)+(b.dataset.p?'':' <span class="meta">'+esc(x.pos)+'</span>')).join('、')}</div></div>`};
+  let selB=CNT_B&&br.includes(CNT_B)?CNT_B:'全部';
+  const nm=x=>esc(x.nick&&x.nick!==x.name?x.nick+'（'+x.name+'）':x.name);
+  function drawList(){
+    $('#hc_bc').innerHTML=['全部'].concat(br).map(b=>`<button type="button" data-b="${esc(b)}" aria-pressed="${b===selB}">${esc(b)} ${b==='全部'?L.length:n(b,'')}</button>`).join('');
+    const bs=selB==='全部'?br:[selB];
+    $('#hc_list').innerHTML=bs.map(b=>{const l=L.filter(x=>x.branch===b).sort((a,c)=>pos.indexOf(a.pos)-pos.indexOf(c.pos)||String(a.since).localeCompare(String(c.since)));
+      return `<div class="hcb"><div class="hcbh"><b>${esc(b)}</b><span class="meta">${l.length} 人</span></div><table class="tb"><thead><tr><th>姓名</th><th>職位</th><th>類別</th><th>到職／合作日</th></tr></thead><tbody>${l.map(x=>`<tr><td>${nm(x)}</td><td>${esc(x.pos)}</td><td>${esc(x.group==='設計師'?'設計師（承攬）':x.type||'員工')}</td><td class="num">${esc(x.since||'')}</td></tr>`).join('')}</tbody></table></div>`}).join('');
+  }
+  drawList();
+  $('#hc_bc').onclick=e=>{const b=e.target.closest('[data-b]');if(b){selB=CNT_B=b.dataset.b;drawList()}};
   $('#hc_d').addEventListener('change',e=>renderCount(box,e.target.value));
   $('#hc_dl').addEventListener('click',()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
     const rows=[['店點'].concat(pos,['合計'])].concat(br.map(b=>[b].concat(pos.map(p=>n(b,p)),[n(b,'')]))).concat([['全公司'].concat(pos.map(p=>n('',p)),[L.length])]);
-    rows.push([]);rows.push(['姓名','暱稱','店點','職位','類別']);L.forEach(x=>rows.push([x.name,x.nick,x.branch,x.pos,x.group]));
+    rows.push([]);rows.push(['姓名','暱稱','店點','職位','類別','到職／合作日']);L.slice().sort((a,c)=>a.branch.localeCompare(c.branch)||pos.indexOf(a.pos)-pos.indexOf(c.pos)).forEach(x=>rows.push([x.name,x.nick,x.branch,x.pos,x.group==='設計師'?'設計師（承攬）':x.type||'員工',x.since||'']));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='人數統計_'+j.date+'.csv';a.click()});
 }
 
